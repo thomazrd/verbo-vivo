@@ -7,12 +7,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Download, Edit } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Download, Edit, Save, Loader2 } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/hooks/use-toast';
+import { db } from '@/lib/firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 
 export default function QuoteGeneratorPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [quote, setQuote] = useState("A fé é a certeza daquilo que esperamos e a prova das coisas que não vemos.");
   const [author, setAuthor] = useState("Hebreus 11:1");
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleDownload = (orientation: 'horizontal' | 'vertical') => {
     const canvas = document.createElement('canvas');
@@ -25,14 +31,12 @@ export default function QuoteGeneratorPage() {
     canvas.width = width;
     canvas.height = height;
 
-    // Fundo
     const gradient = context.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, '#1e3a8a'); // blue-900
-    gradient.addColorStop(1, '#312e81'); // indigo-900
+    gradient.addColorStop(0, '#1e3a8a'); 
+    gradient.addColorStop(1, '#312e81'); 
     context.fillStyle = gradient;
     context.fillRect(0, 0, width, height);
     
-    // Frase
     const maxWidth = width - 160;
     const quoteFontSize = isHorizontal ? 60 : 80;
     const quoteLineHeight = isHorizontal ? 75 : 95;
@@ -41,7 +45,6 @@ export default function QuoteGeneratorPage() {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     
-    // Função para quebrar linha
     const wrapText = (text: string, x: number, y: number, lineHeight: number) => {
         const words = text.split(' ');
         let line = '';
@@ -69,7 +72,6 @@ export default function QuoteGeneratorPage() {
 
     wrapText(`“${quote}”`, width / 2, height / 2, quoteLineHeight);
     
-    // Autor
     const authorFontSize = isHorizontal ? 32 : 48;
     context.font = `${authorFontSize}px "Helvetica Neue", sans-serif`;
     context.fillStyle = 'rgba(255, 255, 255, 0.7)';
@@ -77,17 +79,41 @@ export default function QuoteGeneratorPage() {
     const authorY = height / 2 + 100 + (isHorizontal ? 50 : 150);
     context.fillText(`— ${author}`, width / 2, authorY);
     
-    // Logo
     context.font = `bold ${isHorizontal ? 20 : 28}px "Helvetica Neue", sans-serif`;
     context.fillStyle = 'rgba(255, 255, 255, 0.5)';
     context.fillText("Gerado por Verbo Vivo", width / 2, height - (isHorizontal ? 30 : 60));
 
-    // Download
     const link = document.createElement('a');
     link.download = `frase_verbo_vivo_${orientation}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
+
+  const handleSave = async () => {
+    if (!user) {
+      toast({ variant: 'destructive', title: 'Acesso Negado', description: 'Você precisa estar logado para salvar uma frase.' });
+      return;
+    }
+    if (!quote.trim() || !author.trim()) {
+        toast({ variant: 'destructive', title: 'Campos Vazios', description: 'A frase e o autor não podem estar vazios.' });
+        return;
+    }
+    setIsSaving(true);
+    try {
+        await addDoc(collection(db, 'savedQuotes'), {
+            userId: user.uid,
+            quote: quote,
+            author: author,
+            createdAt: serverTimestamp(),
+        });
+        toast({ title: 'Frase Salva!', description: 'Sua frase foi adicionada ao seu arsenal de sabedoria.' });
+    } catch (error) {
+        console.error("Error saving quote:", error);
+        toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível salvar a frase.' });
+    } finally {
+        setIsSaving(false);
+    }
+  }
 
   return (
     <div className="container mx-auto max-w-4xl py-8 px-4">
@@ -128,13 +154,19 @@ export default function QuoteGeneratorPage() {
                 className="text-base"
               />
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 pt-4">
-              <Button onClick={() => handleDownload('horizontal')} className="w-full">
-                <Download className="mr-2 h-4 w-4" /> Baixar para Post (16:9)
-              </Button>
-              <Button onClick={() => handleDownload('vertical')} className="w-full">
-                <Download className="mr-2 h-4 w-4" /> Baixar para Story (9:16)
-              </Button>
+            <div className="pt-4 space-y-2">
+                <Button onClick={handleSave} className="w-full" disabled={isSaving}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+                    Salvar Frase
+                </Button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                    <Button onClick={() => handleDownload('horizontal')} className="w-full" variant="outline">
+                        <Download className="mr-2 h-4 w-4" /> Baixar para Post (16:9)
+                    </Button>
+                    <Button onClick={() => handleDownload('vertical')} className="w-full" variant="outline">
+                        <Download className="mr-2 h-4 w-4" /> Baixar para Story (9:16)
+                    </Button>
+                </div>
             </div>
           </CardContent>
         </Card>

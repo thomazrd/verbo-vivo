@@ -56,6 +56,14 @@ export interface Verse {
   theme: string;
 }
 
+export interface SavedQuote {
+    id: string;
+    userId: string;
+    quote: string;
+    author: string;
+    createdAt: Timestamp;
+}
+
 export interface WisdomPearl {
   id: string;
   text: string;

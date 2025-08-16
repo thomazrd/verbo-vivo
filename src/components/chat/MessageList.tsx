@@ -5,7 +5,6 @@ import type { Message } from "@/lib/types";
 import { Message as MessageComponent } from "./Message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookHeart, ChevronDown, Loader2 } from "lucide-react";
-import { VerseOfTheDay } from "./VerseOfTheDay";
 import { Button } from "../ui/button";
 
 interface MessageListProps {
@@ -58,7 +57,6 @@ export function MessageList({
             </div>
           ) : messages.length === 0 && !isLoading ? (
             <div className="flex flex-col items-center justify-center pt-10 text-center gap-8">
-              <VerseOfTheDay />
               <div className="mt-8">
                 <h2 className="text-2xl font-bold">Verbo Vivo</h2>
                 <p className="mt-2 text-muted-foreground">

@@ -5,9 +5,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { db } from '@/lib/firebase';
 import { collection, query, where, orderBy, getDocs, doc, getDoc } from 'firebase/firestore';
-import type { MissionLog, MissionFeeling, UserBattlePlan } from '@/lib/types';
+import type { MissionLog, MissionFeeling, UserBattlePlan, BattlePlan, Mission } from '@/lib/types';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Calendar, CheckCircle, LineChart, Target, Trophy, Flame, ListChecks, BarChart3, TrendingUp, Tags } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle, LineChart, Target, Trophy, Flame, ListChecks, BarChart3, TrendingUp, Tags, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +16,8 @@ import { ptBR } from 'date-fns/locale';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { cn } from '@/lib/utils';
 import { Progress } from '../ui/progress';
+import { MissionTypeDetails } from '@/lib/mission-details';
+import Link from 'next/link';
 
 const feelingIcons: Record<MissionFeeling, React.ElementType> = {
     GRATEFUL: require('lucide-react').Handshake,
@@ -72,6 +74,33 @@ function StatCard({ title, value, icon: Icon }: { title: string, value: string |
     );
 }
 
+interface EnrichedMission extends Mission {
+  userPlanId: string;
+  planTitle: string;
+}
+
+function MissionCard({ mission }: { mission: EnrichedMission }) {
+    const MissionIcon = MissionTypeDetails[mission.type]?.icon;
+    const missionPath = `/battle-plans/mission/${mission.userPlanId}`;
+
+    return (
+        <Link href={missionPath} className="block p-3 rounded-md bg-background border hover:bg-muted/50 transition-colors group">
+            <div className="flex justify-between items-center">
+                <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate group-hover:text-primary">{mission.title}</p>
+                    <p className="text-xs text-muted-foreground truncate">{mission.planTitle} - Dia {mission.day}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+                        {MissionIcon && <MissionIcon className="h-3 w-3" />}
+                        <span>{MissionTypeDetails[mission.type].label}</span>
+                    </div>
+                </div>
+                <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0 transition-transform group-hover:translate-x-1" />
+            </div>
+        </Link>
+    )
+}
+
+
 export function MissionReportClient() {
   const { user } = useAuth();
   const router = useRouter();
@@ -79,6 +108,10 @@ export function MissionReportClient() {
   const [activePlans, setActivePlans] = useState<UserBattlePlan[]>([]);
   const [completedPlans, setCompletedPlans] = useState<UserBattlePlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // State for pending missions
+  const [overdueMissions, setOverdueMissions] = useState<EnrichedMission[]>([]);
+  const [upcomingMissions, setUpcomingMissions] = useState<EnrichedMission[]>([]);
 
   useEffect(() => {
     if (!user) {
@@ -88,6 +121,7 @@ export function MissionReportClient() {
 
     const fetchData = async () => {
       try {
+        // Fetch Logs
         const logsQuery = query(
           collection(db, 'missionLogs'),
           where('userId', '==', user.uid),
@@ -97,6 +131,7 @@ export function MissionReportClient() {
         const fetchedLogs = logsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MissionLog));
         setLogs(fetchedLogs);
         
+        // Fetch User Plans (active and completed)
         const plansQuery = query(collection(db, `users/${user.uid}/battlePlans`));
         const plansSnapshot = await getDocs(plansQuery);
         const fetchedActivePlans: UserBattlePlan[] = [];
@@ -112,6 +147,42 @@ export function MissionReportClient() {
         setActivePlans(fetchedActivePlans);
         setCompletedPlans(fetchedCompletedPlans);
 
+        // Fetch plan definitions and calculate pending missions
+        const today = startOfDay(new Date());
+        const overdue: EnrichedMission[] = [];
+        const upcoming: EnrichedMission[] = [];
+
+        for (const userPlan of fetchedActivePlans) {
+            const planDefRef = doc(db, "battlePlans", userPlan.planId);
+            const planDefSnap = await getDoc(planDefRef);
+            if (planDefSnap.exists()) {
+                const planDef = planDefSnap.data() as BattlePlan;
+                const planStartDate = startOfDay(userPlan.startDate.toDate());
+                const currentDayOfPlan = differenceInDays(today, planStartDate) + 1;
+
+                planDef.missions.forEach(mission => {
+                    const isCompleted = userPlan.completedMissionIds.includes(mission.id);
+                    if (!isCompleted) {
+                        const enrichedMission: EnrichedMission = {
+                            ...mission,
+                            userPlanId: userPlan.id,
+                            planTitle: userPlan.planTitle,
+                        };
+
+                        if (mission.day < currentDayOfPlan) {
+                            overdue.push(enrichedMission);
+                        } else if (mission.day === currentDayOfPlan || mission.day === currentDayOfPlan + 1) {
+                            upcoming.push(enrichedMission);
+                        }
+                    }
+                });
+            }
+        }
+
+        setOverdueMissions(overdue.sort((a,b) => a.day - b.day));
+        setUpcomingMissions(upcoming.sort((a,b) => a.day - b.day));
+
+
       } catch (error) {
         console.error("Error fetching mission report data:", error);
       } finally {
@@ -125,7 +196,6 @@ export function MissionReportClient() {
   const stats = useMemo(() => {
     const totalMissions = logs.length;
     
-    // Streak calculation
     const uniqueDays = [...new Set(logs.map(log => format(log.completedAt.toDate(), 'yyyy-MM-dd')))].sort().reverse();
     let currentStreak = 0;
     if (uniqueDays.length > 0) {
@@ -147,7 +217,6 @@ export function MissionReportClient() {
       }
     }
     
-    // Topic Analysis
     const wordCounts: { [key: string]: number } = {};
     const commonWords = new Set(['de', 'a', 'o', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'não', 'uma', 'os', 'no', 'na', 'por', 'mais', 'as', 'dos', 'como', 'mas', 'foi', 'ao', 'ele', 'das', 'tem', 'à', 'seu', 'sua', 'ou', 'ser', 'quando', 'muito', 'há', 'nos', 'já', 'está', 'eu', 'também', 'só', 'pelo', 'pela', 'até', 'isso', 'ela', 'entre', 'era', 'depois', 'sem', 'mesmo', 'aos', 'ter', 'seus', 'quem', 'nas', 'me', 'esse', 'eles', 'estão', 'você', 'tinha', 'foram', 'essa', 'num', 'nem', 'suas', 'meu', 'às', 'minha', 'numa', 'pelos', 'elas', 'havia', 'seja', 'qual', 'será', 'nós', 'tenho', 'lhe', 'deles', 'essas', 'esses', 'pelas', 'este', 'fosse', 'dele', 'tu', 'te', 'vocês', 'vos', 'lhes', 'meus', 'minhas', 'teu', 'tua', 'teus', 'tuas', 'nosso', 'nossa', 'nossos', 'nossas', 'dela', 'delas', 'esta', 'estes', 'estas', 'aquele', 'aquela', 'aqueles', 'aquelas', 'isto', 'aquilo', 'estou', 'está', 'estamos', 'estão', 'estive', 'esteve', 'estivemos', 'estiveram', 'estava', 'estávamos', 'estavam', 'estivera', 'estivéramos', 'esteja', 'estejamos', 'estejam', 'estivesse', 'estivéssemos', 'estivessem', 'estiver', 'estivermos', 'estiverem', 'hei', 'há', 'havemos', 'hão', 'houve', 'houvemos', 'houveram', 'houvera', 'houvéramos', 'haja', 'hajamos', 'hajam', 'houvesse', 'houvéssemos', 'houvessem', 'houver', 'houvermos', 'houverem', 'houverei', 'houverá', 'houveremos', 'houverão', 'houveria', 'houveríamos', 'houveriam', 'sou', 'somos', 'são', 'era', 'éramos', 'eram', 'fui', 'foi', 'fomos', 'foram', 'fora', 'fôramos', 'seja', 'sejamos', 'sejam', 'fosse', 'fôssemos', 'fossem', 'for', 'formos', 'forem', 'serei', 'será', 'seremos', 'serão', 'seria', 'seríamos', 'seriam']);
     logs.forEach(log => {
@@ -223,6 +292,35 @@ export function MissionReportClient() {
       </div>
 
       <div className="space-y-6">
+
+        {overdueMissions.length > 0 && (
+            <Card className="border-destructive/50 bg-destructive/5">
+                <CardHeader>
+                    <CardTitle className="text-destructive">Missões Atrasadas</CardTitle>
+                    <CardDescription>Complete estas missões para colocar seu treinamento em dia.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                    {overdueMissions.map(mission => (
+                        <MissionCard key={mission.id} mission={mission} />
+                    ))}
+                </CardContent>
+            </Card>
+        )}
+        
+        {upcomingMissions.length > 0 && (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Próximas Missões</CardTitle>
+                    <CardDescription>Seus próximos desafios no campo de batalha.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                     {upcomingMissions.map(mission => (
+                        <MissionCard key={mission.id} mission={mission} />
+                    ))}
+                </CardContent>
+            </Card>
+        )}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <StatCard title="Missões Cumpridas" value={stats.totalMissions} icon={Target} />
             <StatCard title="Sequência de Dias" value={stats.currentStreak} icon={Flame} />

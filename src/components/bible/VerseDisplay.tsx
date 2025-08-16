@@ -20,7 +20,7 @@ import { useWindowSize } from '@/hooks/use-window-size';
 import { SelectionPopover } from './SelectionPopover';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetTrigger, SheetContent } from '../ui/sheet';
-import BookSelector from './BookSelector';
+import { BookSelector } from './BookSelector';
 import { ChapterGrid } from './ChapterGrid';
 import { useAiCreditManager } from '@/hooks/use-ai-credit-manager';
 

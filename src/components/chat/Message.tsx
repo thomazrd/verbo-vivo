@@ -10,6 +10,7 @@ import { Button } from "../ui/button";
 import { PlanCreationModal } from "./PlanCreationModal";
 import { marked } from 'marked';
 import { VerseCard } from "./VerseCard";
+import { useToast } from "@/hooks/use-toast";
 
 interface MessageProps {
   message: MessageType;
@@ -19,6 +20,7 @@ export function Message({ message }: MessageProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const isUser = message.sender === "user";
   const htmlContent = marked.parse(message.text) as string;
+  const { toast } = useToast(); // Hook chamado no nível superior
 
   return (
     <>

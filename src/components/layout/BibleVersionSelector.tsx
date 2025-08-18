@@ -12,6 +12,7 @@ import type { BibleVersion } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Label } from "../ui/label";
 import { BookMarked } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
 
 interface BibleVersionSelectorProps {
   mobile?: boolean;
@@ -66,6 +67,23 @@ export function BibleVersionSelector({ mobile = false }: BibleVersionSelectorPro
     }
   };
 
+  if (isLoading) {
+    if (mobile) {
+      return (
+         <div className="space-y-2 px-3">
+            <Label>{t('bible_version_label')}</Label>
+            <Skeleton className="h-10 w-full" />
+        </div>
+      )
+    }
+    return (
+        <div className="flex items-center gap-2 h-9 w-40">
+            <BookMarked className="h-4 w-4" />
+            <Skeleton className="h-4 w-full" />
+        </div>
+    )
+  }
+
   if (mobile) {
     return (
         <div className="space-y-2 px-3">
@@ -73,21 +91,17 @@ export function BibleVersionSelector({ mobile = false }: BibleVersionSelectorPro
             <Select
                 value={preferredVersion?.id}
                 onValueChange={handlePreferenceChange}
-                disabled={isLoading || bibleVersions.length === 0}
+                disabled={bibleVersions.length === 0}
             >
                 <SelectTrigger>
                     <SelectValue placeholder={t('select_bible_version_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                    {isLoading ? (
-                        <div className="p-2">Carregando...</div>
-                    ) : (
-                        bibleVersions.map((v) => (
-                            <SelectItem key={v.id} value={v.id}>
-                                {v.name}
-                            </SelectItem>
-                        ))
-                    )}
+                    {bibleVersions.map((v) => (
+                        <SelectItem key={v.id} value={v.id}>
+                            {v.name}
+                        </SelectItem>
+                    ))}
                 </SelectContent>
             </Select>
         </div>
@@ -98,22 +112,18 @@ export function BibleVersionSelector({ mobile = false }: BibleVersionSelectorPro
         <Select
             value={preferredVersion?.id}
             onValueChange={handlePreferenceChange}
-            disabled={isLoading || bibleVersions.length === 0}
+            disabled={bibleVersions.length === 0}
         >
             <SelectTrigger className="w-auto h-9 gap-2 border-none bg-secondary text-secondary-foreground hover:bg-secondary/80 focus:ring-0">
                 <BookMarked className="h-4 w-4" />
                 <SelectValue placeholder={t('version_placeholder')} />
             </SelectTrigger>
             <SelectContent>
-                {isLoading ? (
-                    <div className="p-2">Carregando...</div>
-                ) : (
-                    bibleVersions.map((v) => (
-                        <SelectItem key={v.id} value={v.id}>
-                            {v.name}
-                        </SelectItem>
-                    ))
-                )}
+                {bibleVersions.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                        {v.name}
+                    </SelectItem>
+                ))}
             </SelectContent>
         </Select>
   );

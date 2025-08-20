@@ -15,8 +15,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Wand2 } from 'lucide-react';
 import { IconPicker } from './IconPicker';
+import { generateAgentPrompt } from '@/ai/flows/agent-prompt-generation-flow';
+import { useTranslation } from 'react-i18next';
 
 interface AgentEditorProps {
   isOpen: boolean;
@@ -31,9 +33,11 @@ const formSchema = z.object({
 });
 
 export function AgentEditor({ isOpen, onClose, agent }: AgentEditorProps) {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const { toast } = useToast();
+  const { i18n } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -43,6 +47,8 @@ export function AgentEditor({ isOpen, onClose, agent }: AgentEditorProps) {
       icon: "Bot",
     },
   });
+  
+  const agentName = form.watch('name');
 
   useEffect(() => {
     if (agent) {
@@ -64,6 +70,26 @@ export function AgentEditor({ isOpen, onClose, agent }: AgentEditorProps) {
     if (!open) {
       form.reset();
       onClose();
+    }
+  };
+
+  const handleGeneratePrompt = async () => {
+    if (!agentName.trim()) {
+      toast({ variant: 'destructive', title: 'Nome do agente necessário', description: 'Por favor, insira um nome para o agente antes de gerar o prompt.'});
+      return;
+    }
+    setIsGenerating(true);
+    try {
+        const result = await generateAgentPrompt({
+            role: agentName,
+            language: userProfile?.preferredLanguage || i18n.language,
+        });
+        form.setValue('prompt', result.prompt, { shouldValidate: true });
+    } catch(e) {
+        console.error("Error generating agent prompt:", e);
+        toast({ variant: 'destructive', title: 'Erro de IA', description: 'Não foi possível gerar a sugestão de prompt.'});
+    } finally {
+        setIsGenerating(false);
     }
   };
 
@@ -138,7 +164,13 @@ export function AgentEditor({ isOpen, onClose, agent }: AgentEditorProps) {
               name="prompt"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Missão do Agente (Prompt)</FormLabel>
+                  <div className="flex justify-between items-center">
+                    <FormLabel>Missão do Agente (Prompt)</FormLabel>
+                    <Button type="button" variant="ghost" size="sm" onClick={handleGeneratePrompt} disabled={isGenerating || !agentName.trim()}>
+                        {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <Wand2 className="h-4 w-4" />}
+                        <span className="ml-2">Gerar com IA</span>
+                    </Button>
+                  </div>
                   <FormControl>
                     <Textarea
                       placeholder="Você é um especialista em... Sua missão é..."

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -69,6 +70,12 @@ export function Header() {
     router.push("/login");
   };
 
+  const allNavItems = mainNavItems(t);
+  const visibleNavItems = userProfile?.visibleNavItems && userProfile.visibleNavItems.length > 0
+    ? allNavItems.filter(item => userProfile.visibleNavItems!.includes(item.href))
+    : allNavItems;
+
+
   return (
     <>
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
@@ -93,7 +100,7 @@ export function Header() {
               </div>
               <div className="px-4"><div className="border-t my-2"></div></div>
               <nav className="grid items-start p-4 text-base font-medium gap-1">
-                {mainNavItems(t).map((item) => (
+                {visibleNavItems.map((item) => (
                   <SheetClose asChild key={item.href}>
                     <Link
                       href={item.href}

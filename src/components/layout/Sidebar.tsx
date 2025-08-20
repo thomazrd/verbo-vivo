@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -32,6 +33,12 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
   // Placeholder for points - replace with actual user data when available
   const userPoints = 150; 
   const userRank = getRank(userPoints);
+  
+  const allNavItems = mainNavItems(t);
+  const visibleNavItems = userProfile?.visibleNavItems && userProfile.visibleNavItems.length > 0
+    ? allNavItems.filter(item => userProfile.visibleNavItems!.includes(item.href))
+    : allNavItems;
+
 
   return (
     <nav
@@ -59,7 +66,7 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <TooltipProvider delayDuration={0}>
             <ul className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1 py-4">
-              {mainNavItems(t).map((item) => (
+              {visibleNavItems.map((item) => (
                 <li key={item.href}>
                   {isCollapsed ? (
                     <Tooltip>

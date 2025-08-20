@@ -119,6 +119,7 @@ export interface UserProfile {
   goals?: string[]; // IDs dos objetivos
   topics?: string[]; // IDs dos tópicos
   aiCredits?: number;
+  visibleNavItems?: string[];
 }
 
 export interface Congregation {

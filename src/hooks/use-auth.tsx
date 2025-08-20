@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
@@ -59,6 +60,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               onboardingCompleted: data.onboardingCompleted || false,
               armorOnboardingCompleted: data.armorOnboardingCompleted || false,
               prayerCircleOnboardingCompleted: data.prayerCircleOnboardingCompleted || false,
+              legadoOnboardingCompleted: data.legadoOnboardingCompleted || false,
               role: data.role || 'USER',
               preferredLanguage: data.preferredLanguage || null,
               preferredModel: data.preferredModel || null,
@@ -69,6 +71,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               goals: data.goals || [],
               topics: data.topics || [],
               aiCredits: data.aiCredits || 0,
+              visibleNavItems: data.visibleNavItems || [],
             };
             setUserProfile(profile);
         } else {

@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label"
 import { useAuth } from "@/hooks/use-auth"
 import { signOut } from "firebase/auth"
 import { auth, db, storage } from "@/lib/firebase"
-import { doc, updateDoc, getDoc } from "firebase/firestore";
+import { doc, updateDoc, getDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useRouter } from "next/navigation"
 import { useToast } from "@/hooks/use-toast"
@@ -38,11 +38,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Camera, BrainCircuit, BookMarked } from "lucide-react";
+import { Loader2, Camera, BrainCircuit, BookMarked, Settings, Menu } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import type { BibleVersion } from "@/lib/types";
 import axios from "axios";
+import { mainNavItems } from "@/components/layout/navigation-items";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const languages = [
     { code: 'pt', name: 'Português' },
@@ -174,6 +176,21 @@ export default function SettingsPage() {
     } finally {
         if(isModel) setIsSavingModel(false);
         else setIsSavingLanguage(false);
+    }
+  };
+
+  const handleNavItemToggle = async (itemId: string, checked: boolean) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    try {
+      if (checked) {
+        await updateDoc(userRef, { visibleNavItems: arrayUnion(itemId) });
+      } else {
+        await updateDoc(userRef, { visibleNavItems: arrayRemove(itemId) });
+      }
+    } catch (e) {
+      console.error("Error updating nav item visibility:", e);
+      toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível salvar sua preferência de menu.' });
     }
   };
 
@@ -315,6 +332,33 @@ export default function SettingsPage() {
             </Form>
         </Card>
         
+        <Card>
+          <CardHeader>
+            <CardTitle>Personalização do Menu</CardTitle>
+            <CardDescription>
+              Selecione os itens que você mais usa para mantê-los no menu principal. Os outros ficarão disponíveis no menu completo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+             {mainNavItems(t).map((item) => (
+               <div key={item.href} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50">
+                 <Checkbox
+                   id={item.href}
+                   checked={userProfile?.visibleNavItems?.includes(item.href) || false}
+                   onCheckedChange={(checked) => handleNavItemToggle(item.href, !!checked)}
+                 />
+                 <label
+                   htmlFor={item.href}
+                   className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2"
+                 >
+                   <item.icon className="h-4 w-4" />
+                   {item.label}
+                 </label>
+               </div>
+             ))}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>{t('preferences_title')}</CardTitle>

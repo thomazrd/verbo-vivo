@@ -7,6 +7,7 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import cors from "cors";
+import axios from "axios";
 
 admin.initializeApp();
 
@@ -434,6 +435,83 @@ export const createCongregation = functions.region(region)
             } catch (error) {
                 console.error("Erro ao criar congregação:", error);
                 res.status(500).json({ error: 'internal', message: 'Ocorreu um erro ao criar a congregação.' });
+            }
+        });
+    });
+
+/**
+ * Função Chamável para executar automações do Legado
+ */
+export const executeLegadoTask = functions.region(region)
+    .https.onRequest((req, res) => {
+        corsHandler(req, res, async () => {
+            if (req.method !== 'POST') {
+                res.status(405).send('Method Not Allowed');
+                return;
+            }
+            
+            const uid = req.body.data.uid;
+            const { boardId, taskId } = req.body.data;
+
+            if (!uid) {
+                res.status(401).json({ error: 'unauthenticated', message: 'Você precisa estar logado.' });
+                return;
+            }
+             if (!boardId || !taskId) {
+                res.status(400).json({ error: 'invalid-argument', message: 'boardId e taskId são obrigatórios.' });
+                return;
+            }
+
+            const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+
+            try {
+                await db.runTransaction(async (transaction) => {
+                    const taskDoc = await transaction.get(taskRef);
+                    if (!taskDoc.exists) {
+                        throw new Error('not-found');
+                    }
+                    const taskData = taskDoc.data();
+                    
+                    const boardRef = db.doc(`legadoBoards/${boardId}`);
+                    const boardDoc = await transaction.get(boardRef);
+                     if (!boardDoc.exists() || boardDoc.data()?.ownerId !== uid) {
+                        throw new Error('permission-denied');
+                    }
+                    
+                    // Encontrar o webhook
+                    const processRef = db.doc(`legadoProcesses/${taskData?.selectedProcessId || boardDoc.data()?.processId}`);
+                    const processDoc = await transaction.get(processRef);
+                    if (!processDoc.exists()) {
+                         throw new Error('process-not-found');
+                    }
+                    const processData = processDoc.data();
+                    const stage = processData?.stages.find((s: any) => s.id === taskData?.stageId);
+
+                    if (!stage?.webhookUrl) {
+                        throw new Error('no-webhook');
+                    }
+
+                    // Atualiza o status da tarefa para PENDING
+                    transaction.update(taskRef, { automationStatus: 'PENDING' });
+                    
+                    // Dispara o webhook
+                    await axios.post(stage.webhookUrl, {
+                        taskId: taskId,
+                        boardId: boardId,
+                        taskData: taskData
+                    });
+                });
+                
+                res.status(200).json({ data: { success: true, message: "Automação iniciada." } });
+
+            } catch (error: any) {
+                 console.error("Erro ao executar tarefa:", error);
+                 let userMessage = 'Ocorreu um erro ao iniciar a automação.';
+                 if (error.message === 'not-found') userMessage = "Tarefa não encontrada.";
+                 if (error.message === 'permission-denied') userMessage = "Você não tem permissão para executar esta tarefa.";
+                 if (error.message === 'process-not-found') userMessage = "O processo de automação associado não foi encontrado.";
+                 if (error.message === 'no-webhook') userMessage = "Nenhum webhook configurado para esta etapa.";
+                 res.status(500).json({ error: 'internal', message: userMessage });
             }
         });
     });

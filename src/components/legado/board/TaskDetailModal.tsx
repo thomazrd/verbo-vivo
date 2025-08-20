@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useAuth } from '@/hooks/use-auth';
 import { db } from '@/lib/firebase';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { LegadoTask, LegadoProcess, LegadoAgent } from '@/lib/types';
@@ -59,6 +60,7 @@ const formSchema = z.object({
 type TaskFormValues = z.infer<typeof formSchema>;
 
 export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allProcesses, agents }: TaskDetailModalProps) {
+    const { user } = useAuth();
     const { toast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -103,9 +105,31 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         }
     };
     
-    const handleStartAutomation = () => {
-        // TODO: Implement the call to the n8n webhook via a Cloud Function
-        toast({ title: "Funcionalidade em desenvolvimento", description: "A automação via n8n será implementada em breve." });
+    const handleStartAutomation = async () => {
+        if (!user) {
+            toast({ variant: 'destructive', title: "Não autenticado." });
+            return;
+        }
+        setIsProcessing(true);
+        try {
+            const functions = getFunctions();
+            const executeTask = httpsCallable(functions, 'executeLegadoTask');
+            const result = await executeTask({ uid: user.uid, boardId, taskId: task.id });
+            
+            const data = result.data as { success: boolean, message: string };
+            if (data.success) {
+                toast({ title: "Automação Disparada!", description: "A tarefa foi enviada para processamento." });
+                onClose();
+            } else {
+                 toast({ variant: 'destructive', title: "Falha na Automação", description: data.message });
+            }
+        } catch (error: any) {
+            console.error("Error calling executeLegadoTask:", error);
+            const errorMessage = error.message || "Ocorreu um erro desconhecido.";
+            toast({ variant: 'destructive', title: "Erro de Função", description: errorMessage });
+        } finally {
+            setIsProcessing(false);
+        }
     };
 
     return (

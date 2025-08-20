@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import type { LegadoTask, LegadoProcess, LegadoAgent, AutomationResult } from '@/lib/types';
-import { executeLegadoAutomationFlow } from '@/ai/flows/legado-automation-flow';
+import { executeLegadoSingleStep } from '@/ai/flows/legado-automation-flow';
 
 import {
   Dialog,
@@ -153,33 +153,68 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         }
         setIsProcessing(true);
         
-        // Primeiro, salva as configurações atuais da tarefa.
         await form.handleSubmit(handleSave)();
 
+        const taskRef = doc(db, `legadoBoards/${boardId}/tasks`, task.id);
+        await updateDoc(taskRef, { automationStatus: 'RUNNING' });
+
         try {
-            const result = await executeLegadoAutomationFlow({ uid: user.uid, boardId, taskId: task.id });
+            const values = form.getValues();
+            const processToRun = allProcesses.find(p => p.id === values.selectedProcessId) || process;
             
-            if (result?.success) {
-                toast({ title: "Automação Iniciada!", description: result.message });
-                onClose(); // Fecha o modal pois o processo agora roda em background
-            } else {
-                 toast({ variant: 'destructive', title: "Falha ao Iniciar Automação", description: result?.message || "Ocorreu um erro." });
+            let stagesToRun = [];
+            switch(values.automationType) {
+                case 'FULL_PROCESS':
+                    stagesToRun = processToRun.stages.filter(s => s.type === 'AUTOMATED');
+                    break;
+                case 'SINGLE_STEP':
+                    const singleStage = processToRun.stages.find(s => s.id === values.selectedStepId);
+                    if (singleStage && singleStage.type === 'AUTOMATED') stagesToRun.push(singleStage);
+                    break;
+                case 'SINGLE_AGENT':
+                     stagesToRun.push({ id: 'single-agent', type: 'AUTOMATED', name: 'Agente Único', agentIds: values.selectedAgentId ? [values.selectedAgentId] : [] });
+                     break;
             }
+
+            let lastOutput: string | null = null;
+            for (const stage of stagesToRun) {
+                const result = await executeLegadoSingleStep({
+                    uid: user.uid,
+                    boardId: boardId,
+                    taskId: task.id,
+                    stageId: stage.id,
+                    previousStepOutput: lastOutput,
+                });
+
+                if (result.success) {
+                    lastOutput = result.output;
+                } else {
+                    toast({ variant: 'destructive', title: `Falha na etapa: ${stage.name}`, description: result.error });
+                    await updateDoc(taskRef, { automationStatus: 'FAILED' });
+                    setIsProcessing(false);
+                    return;
+                }
+            }
+
+            await updateDoc(taskRef, { automationStatus: 'COMPLETED' });
+            toast({ title: "Automação Concluída!", description: "Todas as etapas foram processadas." });
+
         } catch (error: any) {
-            console.error("Error calling executeLegadoAutomationFlow:", error);
+            await updateDoc(taskRef, { automationStatus: 'FAILED' });
             const errorMessage = error.message || "Ocorreu um erro desconhecido.";
-            toast({ variant: 'destructive', title: "Erro de Função", description: errorMessage });
+            toast({ variant: 'destructive', title: "Erro de Automação", description: errorMessage });
         } finally {
             setIsProcessing(false);
         }
     };
+
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Detalhes da Tarefa</DialogTitle>
-                    <DialogDescription>
+                     <DialogDescription>
                         Visualize e configure os detalhes e a automação desta tarefa.
                     </DialogDescription>
                 </DialogHeader>

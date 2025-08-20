@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 
 import {
   DndContext,
@@ -33,6 +33,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Loader2, Plus, Save } from 'lucide-react';
 import { StageItem } from './StageItem';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const stageSchema = z.object({
   id: z.string(),
@@ -49,11 +50,17 @@ const processSchema = z.object({
 
 type ProcessFormValues = z.infer<typeof processSchema>;
 
-export function ProcessBuilder() {
+interface ProcessBuilderProps {
+  processId?: string;
+}
+
+export function ProcessBuilder({ processId }: ProcessBuilderProps) {
   const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(!!processId);
+  const isEditing = !!processId;
 
   const form = useForm<ProcessFormValues>({
     resolver: zodResolver(processSchema),
@@ -71,6 +78,30 @@ export function ProcessBuilder() {
     control: form.control,
     name: 'stages',
   });
+  
+  useEffect(() => {
+    if (isEditing && user) {
+        const fetchProcess = async () => {
+            const docRef = doc(db, 'legadoProcesses', processId);
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                if (data.creatorId === user.uid) {
+                    form.reset(data as ProcessFormValues);
+                } else {
+                    toast({ variant: 'destructive', title: 'Acesso Negado', description: 'Você não tem permissão para editar este processo.' });
+                    router.push('/legado/processes');
+                }
+            } else {
+                toast({ variant: 'destructive', title: 'Não Encontrado', description: 'O processo que você está tentando editar não existe.' });
+                router.push('/legado/processes');
+            }
+            setIsLoading(false);
+        };
+        fetchProcess();
+    }
+  }, [processId, user, form, toast, router, isEditing]);
+
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -81,9 +112,9 @@ export function ProcessBuilder() {
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (active.id !== over?.id) {
+    if (over && active.id !== over.id) {
       const oldIndex = fields.findIndex((field) => field.id === active.id);
-      const newIndex = fields.findIndex((field) => field.id === over?.id);
+      const newIndex = fields.findIndex((field) => field.id === over.id);
       move(oldIndex, newIndex);
     }
   };
@@ -102,14 +133,19 @@ export function ProcessBuilder() {
     if (!user) return;
     setIsSaving(true);
     try {
-      await addDoc(collection(db, 'legadoProcesses'), {
-        name: values.name,
-        stages: values.stages,
-        creatorId: user.uid,
-        createdAt: serverTimestamp(),
-      });
-      toast({ title: 'Processo salvo com sucesso!' });
-      router.push('/legado/processes'); // TODO: Create this page
+        if (isEditing) {
+            const processRef = doc(db, 'legadoProcesses', processId);
+            await updateDoc(processRef, { ...values, updatedAt: serverTimestamp() });
+            toast({ title: 'Processo atualizado com sucesso!' });
+        } else {
+            await addDoc(collection(db, 'legadoProcesses'), {
+                ...values,
+                creatorId: user.uid,
+                createdAt: serverTimestamp(),
+            });
+            toast({ title: 'Processo salvo com sucesso!' });
+        }
+      router.push('/legado/processes');
     } catch (error) {
       console.error('Error saving process:', error);
       toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível salvar o processo.' });
@@ -117,15 +153,28 @@ export function ProcessBuilder() {
       setIsSaving(false);
     }
   };
+  
+  if (isLoading) {
+      return (
+          <div className="container mx-auto max-w-2xl py-8 px-4 space-y-6">
+              <Skeleton className="h-10 w-64 mb-8" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-64 w-full" />
+              <div className="flex justify-end">
+                <Skeleton className="h-10 w-32" />
+              </div>
+          </div>
+      )
+  }
 
   return (
     <div className="container mx-auto max-w-2xl py-8 px-4">
        <div className="flex items-center gap-4 mb-8">
-        <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => router.back()}>
+        <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => router.push('/legado/processes')}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Construtor de Processos</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{isEditing ? 'Editar Processo' : 'Novo Processo'}</h1>
           <p className="text-muted-foreground">Defina o manual de instruções para seus projetos.</p>
         </div>
       </div>

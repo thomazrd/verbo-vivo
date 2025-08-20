@@ -24,6 +24,7 @@ export const LegadoAutomationOutputSchema = z.object({
 });
 export type LegadoAutomationOutput = z.infer<typeof LegadoAutomationOutputSchema>;
 
+// Wrapper function to be called as a server action
 export async function executeLegadoAutomation(input: LegadoAutomationInput): Promise<LegadoAutomationOutput> {
   return legadoAutomationFlow(input);
 }
@@ -37,8 +38,8 @@ const legadoAutomationFlow = ai.defineFlow(
   },
   async ({ uid, boardId, taskId }) => {
     
+    let taskData: LegadoTask | undefined;
     const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
-    let taskData: LegadoTask;
 
     try {
         const taskDoc = await taskRef.get();
@@ -48,8 +49,7 @@ const legadoAutomationFlow = ai.defineFlow(
         const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
         if (!boardDoc.exists || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
-        // Limpa resultados anteriores e define como RUNNING
-        await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
+        await taskRef.update({ automationStatus: 'RUNNING' });
 
         const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
         if (!processId) throw new Error("ID do processo não encontrado.");
@@ -62,13 +62,11 @@ const legadoAutomationFlow = ai.defineFlow(
         if (taskData.selectedAgentId) allAgentIds.push(taskData.selectedAgentId);
         
         let agents: LegadoAgent[] = [];
-        if (allAgentIds.length > 0) {
-            const uniqueAgentIds = [...new Set(allAgentIds)];
-            if (uniqueAgentIds.length > 0) {
-              const agentRefs = uniqueAgentIds.map(id => db.doc(`legadoAgents/${id}`));
-              const agentDocs = await db.getAll(...agentRefs);
-              agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent)).filter(a => a.name);
-            }
+        const uniqueAgentIds = [...new Set(allAgentIds)];
+        if (uniqueAgentIds.length > 0) {
+            const agentRefs = uniqueAgentIds.map(id => db.doc(`legadoAgents/${id}`));
+            const agentDocs = await db.getAll(...agentRefs);
+            agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent)).filter(a => a.name);
         }
         
         let stagesToRun: Partial<LegadoStage>[] = [];
@@ -94,9 +92,16 @@ const legadoAutomationFlow = ai.defineFlow(
         }
 
         let currentInput = taskData.automationInput || taskData.title;
+        let allResults = taskData.automationResults || [];
 
         for (const stage of stagesToRun) {
             let stagePrompt = "";
+            let automationSource: 'agents' | 'direct' = 'agents'; // Default, adjust as needed
+
+            if (stage.directPrompt) {
+                automationSource = 'direct';
+            }
+            
             if (automationSource === 'agents' && stage.agentIds && stage.agentIds.length > 0) {
                 stagePrompt = agents
                     .filter(a => stage.agentIds!.includes(a.id))
@@ -125,7 +130,7 @@ const legadoAutomationFlow = ai.defineFlow(
                 completedAt: Timestamp.now(),
             };
             
-            // Use arrayUnion for atomic updates to avoid race conditions
+            allResults.push(result);
             await taskRef.update({ 
                 automationResults: FieldValue.arrayUnion(result) 
             });
@@ -138,8 +143,7 @@ const legadoAutomationFlow = ai.defineFlow(
         console.error("Erro ao executar automação:", e);
         const errorMessage = String(e.message || 'Ocorreu um erro desconhecido durante a automação.');
         
-        // Ensure taskRef is valid before trying to update it
-        if (taskRef) {
+        if (taskRef && taskData) {
             const finalResult: AutomationResult = {
                 stageId: 'error',
                 stageName: 'Falha na Execução',

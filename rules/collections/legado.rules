@@ -1,0 +1,50 @@
+// Rules for the Legado (Kanban project management) module
+
+// Helper function to check ownership
+function isOwner(userId) {
+  return request.auth.uid == userId;
+}
+
+// Rules for 'legadoAgents' collection
+match /legadoAgents/{agentId} {
+  // Allow any authenticated user to read agents (to select them in processes)
+  allow read: if request.auth != null;
+  
+  // Allow creation if the user is authenticated and is the creator
+  allow create: if request.auth != null && isOwner(request.resource.data.creatorId);
+  
+  // Allow update and delete only for the original creator
+  allow update, delete: if request.auth != null && isOwner(resource.data.creatorId);
+}
+
+// Rules for 'legadoProcesses' collection
+match /legadoProcesses/{processId} {
+  // Allow any authenticated user to read processes
+  allow read: if request.auth != null;
+  
+  // Allow creation if the user is authenticated and is the creator
+  allow create: if request.auth != null && isOwner(request.resource.data.creatorId);
+
+  // Allow update and delete only for the original creator
+  allow update, delete: if request.auth != null && isOwner(resource.data.creatorId);
+}
+
+// Rules for 'legadoBoards' collection
+match /legadoBoards/{boardId} {
+  // Allow read, update, delete only for the owner of the board
+  allow read, update, delete: if request.auth != null && isOwner(resource.data.ownerId);
+  
+  // Allow creation if the user is authenticated and is the owner
+  allow create: if request.auth != null && isOwner(request.resource.data.ownerId);
+  
+  // Rules for the 'tasks' subcollection
+  match /tasks/{taskId} {
+    // Check if the user is the owner of the parent board
+    function isBoardOwner() {
+      return request.auth.uid == get(/databases/$(database)/documents/legadoBoards/$(boardId)).data.ownerId;
+    }
+    
+    // Allow full access to tasks only for the board owner
+    allow read, write: if request.auth != null && isBoardOwner();
+  }
+}

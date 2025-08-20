@@ -154,6 +154,15 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, agent
                                         )}
                                     />
                                     {/* Conditional Dropdowns */}
+                                    {automationType === 'FULL_PROCESS' && (
+                                        <div className="p-3 border rounded-md bg-muted/50">
+                                            <Label className="flex items-center gap-2">
+                                                <ListChecks className="h-4 w-4 text-primary"/>
+                                                Processo a ser executado
+                                            </Label>
+                                            <p className="font-semibold text-sm mt-1">{process.name}</p>
+                                        </div>
+                                    )}
                                     {automationType === 'SINGLE_STEP' && (
                                         <FormField
                                             control={form.control}

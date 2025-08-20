@@ -9,7 +9,7 @@ import { doc, onSnapshot, collection, query, orderBy, getDocs, where } from "fir
 import type { LegadoBoard, LegadoProcess, LegadoAgent, LegadoTask } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, ArrowLeft } from "lucide-react";
+import { Plus, ArrowLeft, Settings } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaskCard } from "./TaskCard";
 import { CreateTaskModal } from "./CreateTaskModal";
@@ -120,14 +120,20 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
     return (
         <div className="flex flex-col h-full">
              <header className="p-4 border-b bg-background/80 backdrop-blur-sm sticky top-0 z-10">
-                <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => router.push('/legado/dashboard')}>
-                        <ArrowLeft className="h-5 w-5" />
-                    </Button>
-                    <div className="min-w-0">
-                        <h1 className="text-xl font-bold truncate">{board.name}</h1>
-                        <p className="text-sm text-muted-foreground truncate">{board.purpose || "Sem propósito definido"}</p>
+                <div className="flex items-center gap-4 justify-between">
+                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                        <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={() => router.push('/legado/dashboard')}>
+                            <ArrowLeft className="h-5 w-5" />
+                        </Button>
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-bold truncate">{board.name}</h1>
+                            <p className="text-sm text-muted-foreground truncate">{board.purpose || "Sem propósito definido"}</p>
+                        </div>
                     </div>
+                    <Button variant="outline" size="sm" onClick={() => router.push(`/legado/processes/edit/${board.processId}`)}>
+                        <Settings className="mr-2 h-4 w-4" />
+                        Configurar
+                    </Button>
                 </div>
             </header>
 

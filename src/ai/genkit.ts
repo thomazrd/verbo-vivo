@@ -2,7 +2,10 @@
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 import {ModelReference} from 'genkit/model';
-import { adminApp } from '@/lib/firebase-admin'; // Importar a instância inicializada
+import { adminApp, ensureFirebaseAdmin } from '@/lib/firebase-admin'; // Importar a instância inicializada e a função de garantia
+
+// Garante que o Firebase Admin está inicializado antes de configurar o Genkit
+ensureFirebaseAdmin();
 
 export const ai = genkit({
   plugins: [
@@ -10,9 +13,12 @@ export const ai = genkit({
       apiVersion: 'v1beta',
       authPolicy: 'unsafe-no-auth',
       auth: {
-        getGoogleAuth: async () =>
-          (await adminApp.options.credential?.getAccessToken())
-            ?.access_token!,
+        getGoogleAuth: async () => {
+          // Garante a inicialização novamente aqui por segurança, embora já deva ter ocorrido.
+          ensureFirebaseAdmin(); 
+          return (await adminApp?.options.credential?.getAccessToken())
+            ?.access_token!;
+        },
       },
     }),
   ],

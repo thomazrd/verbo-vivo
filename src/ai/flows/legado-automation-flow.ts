@@ -23,6 +23,63 @@ import {
 } from '@/lib/types';
 import { z } from 'zod';
 
+
+// Define the schema for the AI's output
+const StageOutputSchema = z.object({
+  stageId: z.string(),
+  stageName: z.string(),
+  output: z.string(),
+});
+
+const AiFlowOutputSchema = z.object({
+  results: z.array(StageOutputSchema),
+});
+
+
+const legadoAutomationFlow = ai.defineFlow(
+  {
+    name: 'legadoSinglePromptFlow',
+    inputSchema: z.any(),
+    outputSchema: AiFlowOutputSchema,
+  },
+  async (input) => {
+    
+    const systemPrompt = `Você é um orquestrador de processos de IA. Sua missão é executar uma série de etapas em sequência.
+    O resultado de cada etapa se torna o contexto para a próxima.
+    Você deve fornecer uma resposta JSON contendo uma lista de resultados, um para cada etapa automatizada definida no prompt.`;
+
+    // Build the detailed prompt with all context
+    let detailedPrompt = `Tarefa Inicial: ${input.initialInput}\n\nProcesso a ser executado:\n`;
+    let contextForNextStep = input.initialInput;
+
+    input.stagesToRun.forEach((stage: any, index: number) => {
+        let stageAgents = (stage.agentIds || []).map((id: string) => input.agents.find((a: LegadoAgent) => a.id === id)).filter(Boolean) as LegadoAgent[];
+        
+        detailedPrompt += `\n--- ETAPA ${index + 1}: ${stage.name} ---\n`;
+        if (stageAgents.length > 0) {
+            detailedPrompt += `Agentes nesta etapa: ${stageAgents.map(a => a.name).join(', ')}\n`;
+            detailedPrompt += `Missão dos Agentes: ${stageAgents.map(a => a.prompt).join('\\n')}\n`;
+        } else if (stage.directPrompt) {
+              detailedPrompt += `Missão Direta: ${stage.directPrompt}\n`;
+        }
+        detailedPrompt += `Contexto de Entrada para esta etapa: ${contextForNextStep}\n`;
+        detailedPrompt += `Gere o resultado para a etapa "${stage.name}" (ID: ${stage.id}).\n`;
+        contextForNextStep = `[Resultado da Etapa: ${stage.name}]`; // Placeholder for next step
+    });
+
+    const llmResponse = await ai.generate({
+      model: await getModel(),
+      system: systemPrompt,
+      prompt: { text: detailedPrompt },
+      output: { schema: AiFlowOutputSchema },
+      config: { temperature: 0.5 },
+    });
+
+    return llmResponse.output!;
+  }
+);
+
+
 /**
  * Main server action to trigger the Legado automation flow.
  * @param input The input containing user and task identifiers.
@@ -128,63 +185,9 @@ export async function executeLegadoAutomation(
 
     // AI Execution
     console.log('[Legado Flow] STEP 3: Preparing and executing AI flow.');
-
-    // Define the schema for the AI's output
-    const StageOutputSchema = z.object({
-      stageId: z.string(),
-      stageName: z.string(),
-      output: z.string(),
-    });
     
-    const AiFlowOutputSchema = z.object({
-      results: z.array(StageOutputSchema),
-    });
-
-    const llmFlow = ai.defineFlow(
-      {
-        name: 'legadoSinglePromptFlow',
-        inputSchema: z.any(),
-        outputSchema: AiFlowOutputSchema,
-      },
-      async (input) => {
-          
-        const systemPrompt = `Você é um orquestrador de processos de IA. Sua missão é executar uma série de etapas em sequência.
-        O resultado de cada etapa se torna o contexto para a próxima.
-        Você deve fornecer uma resposta JSON contendo uma lista de resultados, um para cada etapa automatizada definida no prompt.`;
-
-        // Build the detailed prompt with all context
-        let detailedPrompt = `Tarefa Inicial: ${input.initialInput}\n\nProcesso a ser executado:\n`;
-        let contextForNextStep = input.initialInput;
-
-        stagesToRun.forEach((stage, index) => {
-            let stageAgents = (stage.agentIds || []).map(id => agents.find(a => a.id === id)).filter(Boolean) as LegadoAgent[];
-            
-            detailedPrompt += `\n--- ETAPA ${index + 1}: ${stage.name} ---\n`;
-            if (stageAgents.length > 0) {
-                detailedPrompt += `Agentes nesta etapa: ${stageAgents.map(a => a.name).join(', ')}\n`;
-                detailedPrompt += `Missão dos Agentes: ${stageAgents.map(a => a.prompt).join('\\n')}\n`;
-            } else if (stage.directPrompt) {
-                 detailedPrompt += `Missão Direta: ${stage.directPrompt}\n`;
-            }
-            detailedPrompt += `Contexto de Entrada para esta etapa: ${contextForNextStep}\n`;
-            detailedPrompt += `Gere o resultado para a etapa "${stage.name}" (ID: ${stage.id}).\n`;
-            contextForNextStep = `[Resultado da Etapa: ${stage.name}]`; // Placeholder for next step
-        });
-
-        const llmResponse = await ai.generate({
-          model: await getModel(),
-          system: systemPrompt,
-          prompt: { text: detailedPrompt },
-          output: { schema: AiFlowOutputSchema },
-          config: { temperature: 0.5 },
-        });
-
-        return llmResponse.output!;
-      }
-    );
-
     const initialInput = taskData.automationInput || taskData.title;
-    const aiResult = await llmFlow({ initialInput });
+    const aiResult = await legadoAutomationFlow({ initialInput, stagesToRun, agents });
 
     if (!aiResult || !aiResult.results) {
         throw new Error("A IA não retornou um resultado válido.");

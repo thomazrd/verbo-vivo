@@ -547,7 +547,8 @@ export interface LegadoTask {
   automationStatus: 'IDLE' | 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
   automationInput: string | null;
   automationResults: {
-    agentId: string;
+    stageId: string;
+    stageName: string;
     output: string;
     completedAt: Timestamp;
   }[];

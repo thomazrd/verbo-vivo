@@ -40,10 +40,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createCongregation = exports.requestToJoinCongregation = exports.approveCongregationMemberRequest = exports.onCongregationApproval = exports.onNewPost = exports.onNewComment = exports.onNewPostLike = void 0;
+exports.executeLegadoTask = exports.createCongregation = exports.requestToJoinCongregation = exports.approveCongregationMemberRequest = exports.onCongregationApproval = exports.onNewPost = exports.onNewComment = exports.onNewPostLike = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const cors_1 = __importDefault(require("cors"));
+const axios_1 = __importDefault(require("axios"));
 admin.initializeApp();
 const db = admin.firestore();
 const messaging = admin.messaging();
@@ -404,6 +405,77 @@ exports.createCongregation = functions.region(region)
         catch (error) {
             console.error("Erro ao criar congregação:", error);
             res.status(500).json({ error: 'internal', message: 'Ocorreu um erro ao criar a congregação.' });
+        }
+    });
+});
+/**
+ * Função Chamável para executar automações do Legado
+ */
+exports.executeLegadoTask = functions.region(region)
+    .https.onRequest((req, res) => {
+    corsHandler(req, res, async () => {
+        if (req.method !== 'POST') {
+            res.status(405).send('Method Not Allowed');
+            return;
+        }
+        const uid = req.body.data.uid;
+        const { boardId, taskId } = req.body.data;
+        if (!uid) {
+            res.status(401).json({ error: 'unauthenticated', message: 'Você precisa estar logado.' });
+            return;
+        }
+        if (!boardId || !taskId) {
+            res.status(400).json({ error: 'invalid-argument', message: 'boardId e taskId são obrigatórios.' });
+            return;
+        }
+        const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+        try {
+            await db.runTransaction(async (transaction) => {
+                var _a, _b;
+                const taskDoc = await transaction.get(taskRef);
+                if (!taskDoc.exists) {
+                    throw new Error('not-found');
+                }
+                const taskData = taskDoc.data();
+                const boardRef = db.doc(`legadoBoards/${boardId}`);
+                const boardDoc = await transaction.get(boardRef);
+                if (!boardDoc.exists() || ((_a = boardDoc.data()) === null || _a === void 0 ? void 0 : _a.ownerId) !== uid) {
+                    throw new Error('permission-denied');
+                }
+                // Encontrar o webhook
+                const processRef = db.doc(`legadoProcesses/${(taskData === null || taskData === void 0 ? void 0 : taskData.selectedProcessId) || ((_b = boardDoc.data()) === null || _b === void 0 ? void 0 : _b.processId)}`);
+                const processDoc = await transaction.get(processRef);
+                if (!processDoc.exists()) {
+                    throw new Error('process-not-found');
+                }
+                const processData = processDoc.data();
+                const stage = processData === null || processData === void 0 ? void 0 : processData.stages.find((s) => s.id === (taskData === null || taskData === void 0 ? void 0 : taskData.stageId));
+                if (!(stage === null || stage === void 0 ? void 0 : stage.webhookUrl)) {
+                    throw new Error('no-webhook');
+                }
+                // Atualiza o status da tarefa para PENDING
+                transaction.update(taskRef, { automationStatus: 'PENDING' });
+                // Dispara o webhook
+                await axios_1.default.post(stage.webhookUrl, {
+                    taskId: taskId,
+                    boardId: boardId,
+                    taskData: taskData
+                });
+            });
+            res.status(200).json({ data: { success: true, message: "Automação iniciada." } });
+        }
+        catch (error) {
+            console.error("Erro ao executar tarefa:", error);
+            let userMessage = 'Ocorreu um erro ao iniciar a automação.';
+            if (error.message === 'not-found')
+                userMessage = "Tarefa não encontrada.";
+            if (error.message === 'permission-denied')
+                userMessage = "Você não tem permissão para executar esta tarefa.";
+            if (error.message === 'process-not-found')
+                userMessage = "O processo de automação associado não foi encontrado.";
+            if (error.message === 'no-webhook')
+                userMessage = "Nenhum webhook configurado para esta etapa.";
+            res.status(500).json({ error: 'internal', message: userMessage });
         }
     });
 });

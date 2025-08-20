@@ -5,7 +5,8 @@
  * @fileOverview Generates a battle plan based on a user's problem description.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { GenerateBattlePlanInputSchema, GenerateBattlePlanOutputSchema, GenerateBattlePlanInput, GenerateBattlePlanOutput } from '@/lib/types';
 
 export async function generateBattlePlan(input: GenerateBattlePlanInput): Promise<GenerateBattlePlanOutput> {
@@ -52,7 +53,7 @@ REGRAS IMPORTANTES:
     });
 
     const { output } = await prompt(input, {
-        model: getModel(input.model),
+        model: await getModel(input.model),
         config: {
             temperature: 0.8,
         },

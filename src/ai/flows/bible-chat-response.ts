@@ -7,7 +7,8 @@
  * - bibleChatResponse - A function that handles the chat response process.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import type { BibleChatResponseInput, BibleChatResponseOutput, ChatHistoryItem } from '@/lib/types';
 import { BibleChatResponseInputSchema, BibleChatResponseOutputSchema, ChatHistoryItemSchema } from '@/lib/types';
@@ -64,7 +65,7 @@ Nova Pergunta do usuário: "{{user_question}}"
     });
 
     const { output } = await prompt(input, {
-        model: getModel(input.model),
+        model: await getModel(input.model),
         config: {
             temperature: 0.7,
         }

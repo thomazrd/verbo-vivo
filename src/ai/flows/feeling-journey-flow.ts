@@ -9,7 +9,8 @@
  * - ProcessFeelingReportOutput - The return type for the function.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import { ProcessFeelingReportInputSchema, ProcessFeelingReportOutputSchema } from '@/lib/types';
 import type { ProcessFeelingReportInput, ProcessFeelingReportOutput } from '@/lib/types';
@@ -45,7 +46,7 @@ const processFeelingReportFlow = ai.defineFlow(
     });
     
     const { output } = await prompt(input, {
-        model: getModel(input.model),
+        model: await getModel(input.model),
         config: {
             temperature: 0.7,
         },

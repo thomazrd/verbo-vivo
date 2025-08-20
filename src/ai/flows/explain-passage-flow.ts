@@ -7,7 +7,8 @@
  * - explainPassage - A function that handles the explanation process.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import { ExplainPassageInputSchema, ExplainPassageOutputSchema } from '@/lib/types';
 import type { ExplainPassageInput, ExplainPassageOutput } from '@/lib/types';
@@ -38,7 +39,7 @@ const explainPassageFlow = ai.defineFlow(
     const llmResponse = await ai.generate({
       system: systemPrompt,
       prompt: `Trecho: "${input.passage}"`,
-      model: getModel(input.model),
+      model: await getModel(input.model),
       output: {
         schema: ExplainPassageOutputSchema,
       },

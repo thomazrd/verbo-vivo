@@ -7,7 +7,8 @@
  * - processPrayer - A function that finds relevant verses and generates a reflection.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import type { ProcessPrayerInput } from '@/lib/types';
 import { ProcessPrayerInputSchema } from '@/lib/types';
@@ -73,7 +74,7 @@ const processPrayerFlow = ai.defineFlow(
       Versículos para usar como base:
       ${bible_verses.join('\n')}
       `,
-      model: getModel(input.model),
+      model: await getModel(input.model),
       output: {
         schema: ProcessPrayerOutputSchema,
       },

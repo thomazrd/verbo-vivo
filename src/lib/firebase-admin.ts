@@ -1,34 +1,36 @@
+import admin from 'firebase-admin';
+import { getApps } from 'firebase-admin/app';
 
-import * as admin from 'firebase-admin';
-
-// This function is the single source of truth for initialization.
-function ensureFirebaseAdminInitialized() {
-  console.log('[Firebase Admin] ensureFirebaseAdminInitialized called.');
-  if (admin.apps.length > 0) {
-    console.log('[Firebase Admin] Firebase Admin SDK already initialized.');
-    return;
+/**
+ * Ensures that the Firebase Admin SDK is initialized.
+ * This function is idempotent and can be safely called multiple times.
+ */
+export function ensureFirebaseAdminInitialized() {
+  if (!getApps().length) {
+    try {
+      console.log('[Firebase Admin] Initializing new Firebase Admin app...');
+      admin.initializeApp({
+        // Se as credenciais não forem fornecidas, o SDK tentará usar
+        // as credenciais do ambiente (GOOGLE_APPLICATION_CREDENTIALS),
+        // que é o ideal para ambientes de servidor como o Firebase/Google Cloud.
+      });
+      console.log('[Firebase Admin] Firebase Admin app initialized successfully.');
+    } catch (error: any) {
+      console.error('[Firebase Admin] Failed to initialize Firebase Admin app:', error);
+      // Evita o erro "app already exists" em ambientes de desenvolvimento com hot-reload.
+      if (!/already exists/.test(error.message)) {
+        throw error; // Re-throw errors that are not about the app already existing
+      }
+    }
+  } else {
+    // console.log('[Firebase Admin] Firebase Admin app already exists.');
   }
-  try {
-    console.log('[Firebase Admin] Initializing Firebase Admin SDK...');
-    admin.initializeApp();
-    console.log('[Firebase Admin] Firebase Admin SDK Initialized successfully.');
-  } catch (error: any) {
-    console.error('[Firebase Admin] Firebase Admin SDK initialization failure:', error);
-    // We are not re-throwing the error to prevent app crashes on load,
-    // but initialization will be retried on next call.
-  }
 }
 
-// Export a getter function for Firestore which ensures initialization first.
-export function getAdminDb() {
-  console.log('[Firebase Admin] getAdminDb() called.');
-  ensureFirebaseAdminInitialized();
-  return admin.firestore();
-}
+// Chame a função uma vez no nível do módulo para garantir a inicialização na primeira importação.
+// Isso é seguro por causa da verificação `getApps().length`.
+ensureFirebaseAdminInitialized();
 
-// Export a getter function for Auth which ensures initialization first.
-export function getAdminAuth() {
-  console.log('[Firebase Admin] getAdminAuth() called.');
-  ensureFirebaseAdminInitialized();
-  return admin.auth();
-}
+// Exporte os serviços que você vai usar.
+export const adminDb = admin.firestore();
+export const adminAuth = admin.auth();

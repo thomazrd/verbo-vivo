@@ -7,7 +7,8 @@
  * - generateShareableContent - A function that handles the content generation process.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import { GenerateShareableContentInputSchema, GenerateShareableContentOutputSchema } from '@/lib/types';
 import type { GenerateShareableContentInput, GenerateShareableContentOutput } from '@/lib/types';
@@ -65,7 +66,7 @@ Situação: "{{problemDescription}}"`,
     });
     
     const { output } = await prompt(input, {
-        model: getModel(input.model),
+        model: await getModel(input.model),
         config: {
             temperature: 0.7,
         },

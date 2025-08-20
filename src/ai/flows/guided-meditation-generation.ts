@@ -7,7 +7,8 @@
  * - generateMeditationQuestions - A function that generates the questions.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import type { MeditationQuestionsInput, MeditationQuestionsOutput } from '@/lib/types';
 import { MeditationQuestionsInputSchema, MeditationQuestionsOutputSchema } from '@/lib/types';
 
@@ -37,7 +38,7 @@ const generateMeditationQuestionsFlow = ai.defineFlow(
     const llmResponse = await ai.generate({
       system: systemPrompt,
       prompt: `Versículo: "${input.bible_verse}"`,
-      model: getModel(input.model),
+      model: await getModel(input.model),
       output: {
         schema: MeditationQuestionsOutputSchema,
       },

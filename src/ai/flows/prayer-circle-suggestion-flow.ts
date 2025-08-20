@@ -7,7 +7,8 @@
  * - getPrayerCircleSuggestions - A function that handles the suggestion process.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 
 const BaseAiInputSchema = z.object({
@@ -64,7 +65,7 @@ const prayerCircleSuggestionFlow = ai.defineFlow(
     });
 
     const { output } = await prompt(input, {
-        model: getModel(input.model)
+        model: await getModel(input.model)
     });
 
     if (!output) {

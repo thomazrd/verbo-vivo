@@ -7,7 +7,8 @@
  * - processConfession - A function that generates a Bible-based response for a user's confession.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import { BibleVerse } from '@/lib/types';
 
@@ -64,7 +65,7 @@ const processConfessionFlow = ai.defineFlow(
     const llmResponse = await ai.generate({
       system: systemPrompt,
       prompt: `A confissão do usuário é: "${input.confessionText}"`,
-      model: getModel(input.model),
+      model: await getModel(input.model),
       output: {
         schema: ConfessionOutputSchema,
       },

@@ -1,7 +1,10 @@
 
-import {genkit} from 'genkit';
-import {googleAI} from '@genkit-ai/googleai';
-import {ModelReference} from 'genkit/model';
+'use server';
+
+import { genkit } from 'genkit';
+import { googleAI, GoogleAIApi, Part } from '@genkit-ai/googleai';
+import { ModelReference } from 'genkit/model';
+import { getFirestore } from '@/lib/firebase-admin';
 
 export const ai = genkit({
   plugins: [
@@ -9,6 +12,8 @@ export const ai = genkit({
       apiVersion: 'v1beta',
     }),
   ],
+  logLevel: 'debug',
+  enableTracingAndMetrics: true,
 });
 
 /**
@@ -17,8 +22,13 @@ export const ai = genkit({
  * Defaults to 'gemini-1.5-flash' if not defined.
  * @returns {ModelReference<any>} The Genkit model reference.
  */
-export function getModel(modelName?: string | null): ModelReference<any> {
+function getModel(modelName?: string | null): ModelReference<any> {
   const name = modelName || 'gemini-1.5-flash';
   // Correct syntax for referencing a model in Genkit
   return `googleai/${name}` as ModelReference<any>;
+}
+
+// Export the getModel function again, but as async to comply with 'use server'
+export async function getModelAsync(modelName?: string | null): Promise<ModelReference<any>> {
+    return getModel(modelName);
 }

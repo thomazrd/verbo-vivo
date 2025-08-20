@@ -8,7 +8,8 @@
  * - getBibleWeaponSuggestion - Generates 3 relevant verse suggestions for a given battle.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 import type { ArmorWeapon } from '@/lib/types';
 import { ArmorWeaponSchema } from '@/lib/types';
@@ -63,7 +64,7 @@ const suggestWeaponsFlow = ai.defineFlow(
     });
 
     const { output } = await prompt(input, {
-        model: getModel(input.model),
+        model: await getModel(input.model),
         config: {
             temperature: 0.8,
         },
@@ -102,7 +103,7 @@ Versículos já sugeridos (não repita estes):
         });
 
       const { output } = await prompt(input, {
-        model: getModel(input.model),
+        model: await getModel(input.model),
         config: {
             temperature: 0.7,
         },
@@ -115,4 +116,3 @@ Versículos já sugeridos (não repita estes):
       return output;
     }
   );
-

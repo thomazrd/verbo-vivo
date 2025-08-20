@@ -7,7 +7,8 @@
  * - generateStudyPlan - A function that generates the study plan.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import type { StudyPlanInput, StudyPlanOutput } from '@/lib/types';
 import { StudyPlanInputSchema, StudyPlanOutputSchema } from '@/lib/types';
 
@@ -38,7 +39,7 @@ const generateStudyPlanFlow = ai.defineFlow(
     const llmResponse = await ai.generate({
       system: systemPrompt,
       prompt: `Tópico: "${input.topic}"`,
-      model: getModel(input.model),
+      model: await getModel(input.model),
       output: {
         schema: StudyPlanOutputSchema,
       },

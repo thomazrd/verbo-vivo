@@ -5,7 +5,8 @@
  * @fileOverview Generates a detailed prompt for an AI agent based on a given role.
  */
 
-import { ai, getModel } from '../genkit';
+import { ai } from '../genkit';
+import { getModelAsync as getModel } from '../genkit';
 import { z } from 'zod';
 
 const GenerateAgentPromptInputSchema = z.object({
@@ -39,7 +40,7 @@ const generateAgentPromptFlow = ai.defineFlow(
     Language: ${input.language || 'pt-BR'}`;
 
     const llmResponse = await ai.generate({
-      model: getModel(input.model),
+      model: await getModel(input.model),
       system: systemPrompt,
       prompt: `Generate a prompt for an agent with the role: "${input.role}"`,
       config: { temperature: 0.7 },

@@ -108,6 +108,7 @@ export interface UserProfile {
   onboardingCompleted: boolean;
   armorOnboardingCompleted?: boolean;
   prayerCircleOnboardingCompleted?: boolean;
+  legadoOnboardingCompleted?: boolean;
   role?: 'USER' | 'ADMIN';
   preferredLanguage?: string | null;
   preferredModel?: string | null;
@@ -499,6 +500,58 @@ export interface MissionLog {
   feeling: MissionFeeling | 'SKIPPED';
   planTitle: string;
   missionTitle: string;
+}
+
+// --- Tipos do Módulo Legado (Kanban) ---
+
+export interface LegadoAgent {
+  id: string;
+  name: string;
+  icon: string;
+  prompt: string;
+  creatorId: string;
+  createdAt: Timestamp;
+}
+
+export interface LegadoStage {
+  id: string;
+  name: string;
+  type: 'MANUAL' | 'AUTOMATED';
+  agentIds: string[];
+  webhookUrl: string | null;
+}
+
+export interface LegadoProcess {
+  id: string;
+  name: string;
+  stages: LegadoStage[];
+  creatorId: string;
+  createdAt: Timestamp;
+}
+
+export interface LegadoBoard {
+  id: string;
+  name: string;
+  purpose: string | null;
+  processId: string;
+  ownerId: string;
+  createdAt: Timestamp;
+}
+
+export interface LegadoTask {
+  id: string;
+  title: string;
+  stageId: string;
+  automationStatus: 'IDLE' | 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  automationInput: string | null;
+  automationResults: {
+    agentId: string;
+    output: string;
+    completedAt: Timestamp;
+  }[];
+  assignedTo: string | null;
+  createdAt: Timestamp;
+  n8nExecutionId: string | null;
 }
 
 

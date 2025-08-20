@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { LegadoTask } from "@/lib/types";
@@ -6,13 +7,14 @@ import { Bot, User } from "lucide-react";
 
 interface TaskCardProps {
   task: LegadoTask;
+  onClick: () => void;
 }
 
-export function TaskCard({ task }: TaskCardProps) {
+export function TaskCard({ task, onClick }: TaskCardProps) {
   const hasAutomation = task.automationStatus !== 'IDLE';
 
   return (
-    <Card className="hover:bg-card/90 cursor-pointer">
+    <Card className="hover:bg-card/90 cursor-pointer" onClick={onClick}>
       <CardContent className="p-3">
         <p className="font-medium text-sm text-foreground">{task.title}</p>
         <div className="flex items-center justify-between mt-2">

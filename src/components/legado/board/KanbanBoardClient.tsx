@@ -5,14 +5,15 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { db } from "@/lib/firebase";
-import { doc, onSnapshot, collection, query, orderBy } from "firebase/firestore";
-import type { LegadoBoard, LegadoProcess, LegadoTask } from "@/lib/types";
+import { doc, onSnapshot, collection, query, orderBy, getDocs } from "firebase/firestore";
+import type { LegadoBoard, LegadoProcess, LegadoAgent, LegadoTask } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, ArrowLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaskCard } from "./TaskCard";
 import { CreateTaskModal } from "./CreateTaskModal";
+import { TaskDetailModal } from "./TaskDetailModal";
 
 function BoardSkeleton() {
     return (
@@ -45,38 +46,40 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
     const router = useRouter();
     const [board, setBoard] = useState<LegadoBoard | null>(null);
     const [process, setProcess] = useState<LegadoProcess | null>(null);
+    const [agents, setAgents] = useState<LegadoAgent[]>([]);
     const [tasks, setTasks] = useState<LegadoTask[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [selectedTask, setSelectedTask] = useState<LegadoTask | null>(null);
 
     useEffect(() => {
         if (!user) return;
         
-        // Listener for the board itself
+        let unsubProcess: () => void = () => {};
+        
         const boardRef = doc(db, 'legadoBoards', boardId);
         const unsubBoard = onSnapshot(boardRef, (docSnap) => {
             if (docSnap.exists() && docSnap.data().ownerId === user.uid) {
                 const boardData = { id: docSnap.id, ...docSnap.data() } as LegadoBoard;
                 setBoard(boardData);
 
-                // Once we have the board, fetch the associated process
+                // Fetch associated process
                 const processRef = doc(db, 'legadoProcesses', boardData.processId);
-                const unsubProcess = onSnapshot(processRef, (procSnap) => {
+                unsubProcess = onSnapshot(processRef, (procSnap) => {
                     if (procSnap.exists()) {
                         setProcess({ id: procSnap.id, ...procSnap.data() } as LegadoProcess);
                     } else {
-                        setProcess(null); // Process not found
+                        setProcess(null);
                     }
                 });
-                return () => unsubProcess();
-
             } else {
                 setBoard(null);
                 setIsLoading(false);
             }
         });
 
-        // Listener for tasks in the board
+        // Fetch tasks
         const tasksQuery = query(collection(db, `legadoBoards/${boardId}/tasks`), orderBy('createdAt', 'desc'));
         const unsubTasks = onSnapshot(tasksQuery, (querySnapshot) => {
             const boardTasks = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoTask));
@@ -84,9 +87,17 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
             setIsLoading(false);
         });
 
+        // Fetch all user agents for the automation selectors
+        const agentsQuery = query(collection(db, `legadoAgents`), where('creatorId', '==', user.uid));
+        const unsubAgents = onSnapshot(agentsQuery, (snapshot) => {
+            setAgents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoAgent)));
+        });
+
         return () => {
             unsubBoard();
             unsubTasks();
+            unsubProcess();
+            unsubAgents();
         };
 
     }, [boardId, user]);
@@ -132,7 +143,7 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
                         {stages.map(stage => (
                             <TabsContent key={stage.id} value={stage.id} className="mt-4 space-y-3">
                                 {tasks.filter(t => t.stageId === stage.id).map(task => (
-                                    <TaskCard key={task.id} task={task} />
+                                    <TaskCard key={task.id} task={task} onClick={() => setSelectedTask(task)} />
                                 ))}
                                 {tasks.filter(t => t.stageId === stage.id).length === 0 && (
                                     <div className="text-center py-8 text-muted-foreground text-sm">Nenhuma tarefa aqui.</div>
@@ -149,7 +160,7 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
                             <h2 className="font-semibold p-3 border-b">{stage.name}</h2>
                             <div className="flex-1 overflow-y-auto p-3 space-y-3">
                                 {tasks.filter(t => t.stageId === stage.id).map(task => (
-                                    <TaskCard key={task.id} task={task} />
+                                    <TaskCard key={task.id} task={task} onClick={() => setSelectedTask(task)} />
                                 ))}
                                 {tasks.filter(t => t.stageId === stage.id).length === 0 && (
                                      <div className="text-center py-8 text-muted-foreground text-sm">Nenhuma tarefa aqui.</div>
@@ -172,6 +183,16 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
                 boardId={boardId}
                 stages={stages}
             />
+            {selectedTask && (
+                 <TaskDetailModal
+                    isOpen={!!selectedTask}
+                    onClose={() => setSelectedTask(null)}
+                    task={selectedTask}
+                    boardId={boardId}
+                    process={process}
+                    agents={agents}
+                />
+            )}
         </div>
     );
 }

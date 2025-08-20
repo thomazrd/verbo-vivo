@@ -7,7 +7,7 @@
  */
 
 import { ai, getModel } from '@/ai/genkit';
-import { adminDb, ensureFirebaseAdminInitialized } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { LegadoAutomationInputSchema, LegadoAutomationOutputSchema, type LegadoAgent, type LegadoAutomationInput, type LegadoAutomationOutput, type LegadoProcess, type LegadoStage, type LegadoTask, type AutomationResult } from '@/lib/types';
 
@@ -30,8 +30,8 @@ const legadoAutomationFlow = ai.defineFlow(
   },
   async ({ uid, boardId, taskId }) => {
     
-    ensureFirebaseAdminInitialized();
-    const taskRef = adminDb.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+    const db = getAdminDb();
+    const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
     
     try {
         await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
@@ -42,7 +42,7 @@ const legadoAutomationFlow = ai.defineFlow(
         }
         const taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
       
-        const boardDoc = await adminDb.doc(`legadoBoards/${boardId}`).get();
+        const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
         if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) {
           throw new Error("Board access denied.");
         }
@@ -52,7 +52,7 @@ const legadoAutomationFlow = ai.defineFlow(
           throw new Error("Automation process ID not found.");
         }
         
-        const processDoc = await adminDb.doc(`legadoProcesses/${processId}`).get();
+        const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
         if (!processDoc.exists()) {
           throw new Error("Automation process not found.");
         }
@@ -62,7 +62,7 @@ const legadoAutomationFlow = ai.defineFlow(
         if (taskData.selectedAgentId) allAgentIds.push(taskData.selectedAgentId);
         let agents: LegadoAgent[] = [];
         if (allAgentIds.length > 0) {
-            const agentDocs = await adminDb.collection('legadoAgents').where(adminDb. FieldPath.documentId(), 'in', allAgentIds).get();
+            const agentDocs = await db.collection('legadoAgents').where(db.FieldPath.documentId(), 'in', allAgentIds).get();
             agents = agentDocs.docs.map(d => ({id: d.id, ...d.data()}) as LegadoAgent);
         }
 

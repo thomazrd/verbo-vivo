@@ -1,29 +1,31 @@
 
-// src/lib/firebase-admin.ts
-import 'server-only';
 import * as admin from 'firebase-admin';
+import { getApps } from 'firebase-admin/app';
 
-export function ensureFirebaseAdminInitialized() {
-  if (!admin.apps.length) {
+// This function is the single source of truth for initialization.
+function ensureFirebaseAdminInitialized() {
+  if (!getApps().length) {
     try {
-      admin.initializeApp({
-        credential: admin.credential.cert({
-          projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-          clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-          privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-        }),
-        databaseURL: `https://${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}.firebaseio.com`
-      });
+      // When deployed, this will use the service account associated with the Cloud Run instance.
+      // For local development, it relies on GOOGLE_APPLICATION_CREDENTIALS.
+      admin.initializeApp();
+      console.log('Firebase Admin SDK Initialized.');
     } catch (error: any) {
       console.error('Firebase Admin SDK initialization failure:', error.message);
+      // We are not re-throwing the error to prevent app crashes on load,
+      // but initialization will be retried on next call.
     }
   }
 }
 
-// Chame a função para garantir a inicialização no carregamento inicial do módulo,
-// mas a chamada dentro do fluxo garante que ela ocorra antes de qualquer uso.
-ensureFirebaseAdminInitialized();
+// Export a getter function for Firestore which ensures initialization first.
+export function getAdminDb() {
+  ensureFirebaseAdminInitialized();
+  return admin.firestore();
+}
 
-export const adminDb = admin.firestore();
-export const adminAuth = admin.auth();
-export const adminApp = admin.apps.length > 0 ? admin.apps[0]! : undefined;
+// Export a getter function for Auth which ensures initialization first.
+export function getAdminAuth() {
+  ensureFirebaseAdminInitialized();
+  return admin.auth();
+}

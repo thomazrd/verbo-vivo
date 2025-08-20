@@ -41,6 +41,7 @@ interface TaskDetailModalProps {
   task: LegadoTask;
   boardId: string;
   process: LegadoProcess;
+  allProcesses: LegadoProcess[];
   agents: LegadoAgent[];
 }
 
@@ -48,6 +49,7 @@ const formSchema = z.object({
   title: z.string().min(3, "O título deve ter pelo menos 3 caracteres."),
   description: z.string().optional(),
   automationType: z.enum(['MANUAL', 'FULL_PROCESS', 'SINGLE_STEP', 'SINGLE_AGENT']).default('MANUAL'),
+  selectedProcessId: z.string().optional(),
   selectedStepId: z.string().optional(),
   selectedAgentId: z.string().optional(),
   automationInput: z.string().optional(),
@@ -55,7 +57,7 @@ const formSchema = z.object({
 
 type TaskFormValues = z.infer<typeof formSchema>;
 
-export function TaskDetailModal({ isOpen, onClose, task, boardId, process, agents }: TaskDetailModalProps) {
+export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allProcesses, agents }: TaskDetailModalProps) {
     const { toast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -67,6 +69,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, agent
             description: task.automationInput || '',
             // TODO: Persist and load automation settings for the task
             automationType: 'MANUAL',
+            selectedProcessId: process.id,
             automationInput: task.automationInput || '',
         },
     });
@@ -156,13 +159,21 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, agent
                                     />
                                     {/* Conditional Dropdowns */}
                                     {automationType === 'FULL_PROCESS' && (
-                                        <div className="p-3 border rounded-md bg-muted/50">
-                                            <Label className="flex items-center gap-2">
-                                                <ListChecks className="h-4 w-4 text-primary"/>
-                                                Processo a ser executado
-                                            </Label>
-                                            <p className="font-semibold text-sm mt-1">{process.name}</p>
-                                        </div>
+                                         <FormField
+                                            control={form.control}
+                                            name="selectedProcessId"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Processo a ser executado</FormLabel>
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                         <FormControl><SelectTrigger><SelectValue placeholder="Selecione o processo..." /></SelectTrigger></FormControl>
+                                                         <SelectContent>
+                                                            {allProcesses.map(proc => <SelectItem key={proc.id} value={proc.id}>{proc.name}</SelectItem>)}
+                                                         </SelectContent>
+                                                    </Select>
+                                                </FormItem>
+                                            )}
+                                        />
                                     )}
                                     {automationType === 'SINGLE_STEP' && (
                                         <FormField

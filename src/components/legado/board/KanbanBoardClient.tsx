@@ -46,6 +46,7 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
     const router = useRouter();
     const [board, setBoard] = useState<LegadoBoard | null>(null);
     const [process, setProcess] = useState<LegadoProcess | null>(null);
+    const [allProcesses, setAllProcesses] = useState<LegadoProcess[]>([]);
     const [agents, setAgents] = useState<LegadoAgent[]>([]);
     const [tasks, setTasks] = useState<LegadoTask[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -93,11 +94,18 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
             setAgents(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoAgent)));
         });
 
+        // Fetch all user processes for the automation selectors
+        const processesQuery = query(collection(db, `legadoProcesses`), where('creatorId', '==', user.uid));
+        const unsubAllProcesses = onSnapshot(processesQuery, (snapshot) => {
+            setAllProcesses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoProcess)));
+        });
+
         return () => {
             unsubBoard();
             unsubTasks();
             unsubProcess();
             unsubAgents();
+            unsubAllProcesses();
         };
 
     }, [boardId, user]);
@@ -196,6 +204,7 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
                     task={selectedTask}
                     boardId={boardId}
                     process={process}
+                    allProcesses={allProcesses}
                     agents={agents}
                 />
             )}

@@ -134,17 +134,17 @@ const region = "us-central1";
 exports.onNewPostLike = functions.region(region)
     .firestore.document("congregations/{congregationId}/posts/{postId}/likes/{userId}")
     .onCreate(async (snapshot, context) => {
-    var _e, _f, _g;
+    var _a, _b, _c;
     const { congregationId, postId, userId: actorId } = context.params;
     const postDoc = await db.doc(`congregations/${congregationId}/posts/${postId}`).get();
     if (!postDoc.exists)
         return;
     const actorDoc = await db.doc(`users/${actorId}`).get();
     await createAndSendNotification({
-        recipientId: (_e = postDoc.data()) === null || _e === void 0 ? void 0 : _e.authorId,
+        recipientId: (_a = postDoc.data()) === null || _a === void 0 ? void 0 : _a.authorId,
         actorId,
-        actorName: ((_f = actorDoc.data()) === null || _f === void 0 ? void 0 : _f.displayName) || "Alguém",
-        actorPhotoURL: ((_g = actorDoc.data()) === null || _g === void 0 ? void 0 : _g.photoURL) || null,
+        actorName: ((_b = actorDoc.data()) === null || _b === void 0 ? void 0 : _b.displayName) || "Alguém",
+        actorPhotoURL: ((_c = actorDoc.data()) === null || _c === void 0 ? void 0 : _c.photoURL) || null,
         type: "POST_LIKE",
         entityId: postId,
         entityPath: `/community/${congregationId}`,
@@ -154,28 +154,28 @@ exports.onNewPostLike = functions.region(region)
 exports.onNewComment = functions.region(region)
     .firestore.document("congregations/{congregationId}/posts/{postId}/comments/{commentId}")
     .onCreate(async (snapshot, context) => {
-    var _e, _f, _g, _h;
+    var _a, _b, _c, _d;
     const { congregationId, postId, commentId } = context.params;
     const commentData = snapshot.data();
     const actorId = commentData.authorId;
     const actorDoc = await db.doc(`users/${actorId}`).get();
     const baseNotification = {
         actorId,
-        actorName: ((_e = actorDoc.data()) === null || _e === void 0 ? void 0 : _e.displayName) || "Alguém",
-        actorPhotoURL: ((_f = actorDoc.data()) === null || _f === void 0 ? void 0 : _f.photoURL) || null,
+        actorName: ((_a = actorDoc.data()) === null || _a === void 0 ? void 0 : _a.displayName) || "Alguém",
+        actorPhotoURL: ((_b = actorDoc.data()) === null || _b === void 0 ? void 0 : _b.photoURL) || null,
         entityId: commentId,
         entityPath: `/community/${congregationId}`,
     };
     if (commentData.parentCommentId) { // É uma resposta
         const parentCommentDoc = await db.doc(`congregations/${congregationId}/posts/${postId}/comments/${commentData.parentCommentId}`).get();
         if (parentCommentDoc.exists) {
-            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_g = parentCommentDoc.data()) === null || _g === void 0 ? void 0 : _g.authorId, type: "REPLY" }));
+            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_c = parentCommentDoc.data()) === null || _c === void 0 ? void 0 : _c.authorId, type: "REPLY" }));
         }
     }
     else { // É um comentário no post
         const postDoc = await db.doc(`congregations/${congregationId}/posts/${postId}`).get();
         if (postDoc.exists) {
-            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_h = postDoc.data()) === null || _h === void 0 ? void 0 : _h.authorId, type: "NEW_COMMENT" }));
+            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_d = postDoc.data()) === null || _d === void 0 ? void 0 : _d.authorId, type: "NEW_COMMENT" }));
         }
     }
 });
@@ -219,7 +219,7 @@ exports.onNewPost = functions.region(region)
 exports.onCongregationApproval = functions.region(region)
     .firestore.document("congregations/{congregationId}/members/{userId}")
     .onUpdate(async (change, context) => {
-    var _e;
+    var _a;
     const { congregationId, userId: recipientId } = context.params;
     const before = change.before.data();
     const after = change.after.data();
@@ -228,7 +228,7 @@ exports.onCongregationApproval = functions.region(region)
         await createAndSendNotification({
             recipientId,
             actorId: congregationId, // Pode ser o ID do admin que aprovou, se passado para a função.
-            actorName: ((_e = congregationDoc.data()) === null || _e === void 0 ? void 0 : _e.name) || "Sua Congregação",
+            actorName: ((_a = congregationDoc.data()) === null || _a === void 0 ? void 0 : _a.name) || "Sua Congregação",
             actorPhotoURL: null,
             type: "CONGREGATION_APPROVAL",
             entityId: congregationId,
@@ -242,7 +242,7 @@ exports.onCongregationApproval = functions.region(region)
 exports.approveCongregationMemberRequest = functions.region(region)
     .https.onRequest((req, res) => {
     corsHandler(req, res, async () => {
-        var _a, _b;
+        var _a;
         if (req.method !== 'POST') {
             res.status(405).send('Method Not Allowed');
             return;
@@ -266,7 +266,7 @@ exports.approveCongregationMemberRequest = functions.region(region)
             return;
         }
         // Verificar se o chamador é um admin da congregação
-        const isAdmin = ((_b = (_a = congregationDoc.data()) === null || _a === void 0 ? void 0 : _a.admins) === null || _b === void 0 ? void 0 : _b[adminUid]) === true;
+        const isAdmin = ((_a = congregationDoc.data()) === null || _a === void 0 ? void 0 : _a.admins)[adminUid] === true;
         if (!isAdmin) {
             res.status(403).json({ error: 'permission-denied', message: "Você não tem permissão para aprovar membros." });
             return;
@@ -421,7 +421,6 @@ exports.executeLegadoTask = functions.region(region)
     .runWith({ timeoutSeconds: 300, memory: '1GB' })
     .https.onRequest((req, res) => {
     corsHandler(req, res, async () => {
-        var _e, _f, _g, _h;
         var _a, _b, _c, _d;
         if (req.method !== 'POST') {
             res.status(405).send('Method Not Allowed');
@@ -450,9 +449,9 @@ exports.executeLegadoTask = functions.region(region)
                 throw new Error('not-found');
             taskData = taskDoc.data();
             const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-            if (!boardDoc.exists || ((_e = boardDoc.data()) === null || _e === void 0 ? void 0 : _e.ownerId) !== uid)
+            if (!boardDoc.exists || ((_a = boardDoc.data()) === null || _a === void 0 ? void 0 : _a.ownerId) !== uid)
                 throw new Error('permission-denied');
-            const processId = taskData.selectedProcessId || ((_f = boardDoc.data()) === null || _f === void 0 ? void 0 : _f.processId);
+            const processId = taskData.selectedProcessId || ((_b = boardDoc.data()) === null || _b === void 0 ? void 0 : _b.processId);
             const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
             if (!processDoc.exists)
                 throw new Error('process-not-found');
@@ -486,7 +485,7 @@ exports.executeLegadoTask = functions.region(region)
                 if (stage.type !== 'AUTOMATED')
                     continue;
                 let stagePrompt = "";
-                if (((_g = stage.agentIds) === null || _g === void 0 ? void 0 : _g.length) > 0) {
+                if (((_c = stage.agentIds) === null || _c === void 0 ? void 0 : _c.length) > 0) {
                     const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
                     stagePrompt = stageAgents.map(a => a.prompt).join('\\n\\n---\\n\\n');
                 }
@@ -501,7 +500,7 @@ exports.executeLegadoTask = functions.region(region)
                     prompt: { messages: [{ content: fullPrompt }] },
                 });
                 // @ts-ignore
-                const output = ((_h = response.candidates[0]) === null || _h === void 0 ? void 0 : _h.content) || 'Nenhuma resposta da IA.';
+                const output = ((_d = response.candidates[0]) === null || _d === void 0 ? void 0 : _d.content) || 'Nenhuma resposta da IA.';
                 currentInput = output; // Output of this stage is input for the next
                 results.push({
                     stageId: stage.id,

@@ -7,11 +7,9 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useAuth } from '@/hooks/use-auth';
-import { db } from '@/lib/firebase';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { doc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { LegadoTask, LegadoProcess, LegadoAgent } from '@/lib/types';
+import { executeLegadoAutomationFlow } from '@/ai/flows/legado-automation-flow';
 
 import {
   Dialog,
@@ -36,6 +34,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, PlayCircle, Bot, ListChecks, Target } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 interface TaskDetailModalProps {
   isOpen: boolean;
@@ -111,20 +111,21 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
             return;
         }
         setIsProcessing(true);
+        
+        // First, save any pending changes to ensure the automation runs with the latest data.
+        await form.handleSubmit(handleSave)();
+
         try {
-            const functions = getFunctions();
-            const executeTask = httpsCallable(functions, 'executeLegadoTask');
-            const result = await executeTask({ uid: user.uid, boardId, taskId: task.id });
+            const result = await executeLegadoAutomationFlow({ uid: user.uid, boardId, taskId: task.id });
             
-            const data = result.data as { success: boolean, message: string };
-            if (data.success) {
-                toast({ title: "Automação Disparada!", description: "A tarefa foi enviada para processamento." });
+            if (result.success) {
+                toast({ title: "Automação Disparada!", description: result.message });
                 onClose();
             } else {
-                 toast({ variant: 'destructive', title: "Falha na Automação", description: data.message });
+                 toast({ variant: 'destructive', title: "Falha na Automação", description: result.message });
             }
         } catch (error: any) {
-            console.error("Error calling executeLegadoTask:", error);
+            console.error("Error calling executeLegadoAutomationFlow:", error);
             const errorMessage = error.message || "Ocorreu um erro desconhecido.";
             toast({ variant: 'destructive', title: "Erro de Função", description: errorMessage });
         } finally {

@@ -7,22 +7,11 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import cors from "cors";
-import { GoogleAuth } from 'google-auth-library';
-import { DiscussServiceClient } from "@google-ai/generativelanguage";
-
 
 admin.initializeApp();
 
 const db = admin.firestore();
 const messaging = admin.messaging();
-
-const MODEL_NAME = "models/gemini-1.5-pro-latest";
-const API_KEY = process.env.GEMINI_API_KEY as string;
-
-const client = new DiscussServiceClient({
-    authClient: new GoogleAuth().fromAPIKey(API_KEY),
-});
-
 
 // Configuração do CORS
 const corsHandler = cors({
@@ -255,11 +244,6 @@ export const onCongregationApproval = functions.region(region)
 export const approveCongregationMemberRequest = functions.region(region)
     .https.onRequest((req, res) => {
         corsHandler(req, res, async () => {
-            if (req.method !== 'POST') {
-                res.status(405).send('Method Not Allowed');
-                return;
-            }
-
             const adminUid = req.body.data.adminUid;
             const {congregationId, targetUserId} = req.body.data;
             
@@ -283,7 +267,7 @@ export const approveCongregationMemberRequest = functions.region(region)
             }
 
             // Verificar se o chamador é um admin da congregação
-            const isAdmin = (congregationDoc.data()?.admins)[adminUid] === true;
+            const isAdmin = congregationDoc.data()?.admins[adminUid] === true;
             if (!isAdmin) {
                 res.status(403).json({ error: 'permission-denied', message: "Você não tem permissão para aprovar membros." });
                 return;
@@ -310,11 +294,6 @@ export const approveCongregationMemberRequest = functions.region(region)
 export const requestToJoinCongregation = functions.region(region)
     .https.onRequest((req, res) => {
         corsHandler(req, res, async () => {
-            if (req.method !== 'POST') {
-                res.status(405).send('Method Not Allowed');
-                return;
-            }
-
             const uid = req.body.data.uid;
             const { inviteCode } = req.body.data;
 
@@ -445,129 +424,6 @@ export const createCongregation = functions.region(region)
             } catch (error) {
                 console.error("Erro ao criar congregação:", error);
                 res.status(500).json({ error: 'internal', message: 'Ocorreu um erro ao criar a congregação.' });
-            }
-        });
-    });
-
-/**
- * Função Chamável para executar automações do Legado
- */
-export const executeLegadoTask = functions.region(region)
-    .runWith({ timeoutSeconds: 300, memory: '1GB' })
-    .https.onRequest((req, res) => {
-        corsHandler(req, res, async () => {
-            if (req.method !== 'POST') {
-                res.status(405).send('Method Not Allowed');
-                return;
-            }
-            
-            const uid = req.body.data.uid;
-            const { boardId, taskId } = req.body.data;
-
-            if (!uid) {
-                res.status(401).json({ error: 'unauthenticated', message: 'Você precisa estar logado.' });
-                return;
-            }
-            if (!boardId || !taskId) {
-                res.status(400).json({ error: 'invalid-argument', message: 'boardId e taskId são obrigatórios.' });
-                return;
-            }
-
-            const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
-            let taskData: any;
-            let process: any;
-            let agents: any[] = [];
-            
-            try {
-                // Initial update to set status to PENDING
-                await taskRef.update({ automationStatus: 'PENDING', automationResults: [] });
-
-                // Fetch all necessary data
-                const taskDoc = await taskRef.get();
-                if (!taskDoc.exists) throw new Error('not-found');
-                taskData = taskDoc.data();
-
-                const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-                if (!boardDoc.exists || boardDoc.data()?.ownerId !== uid) throw new Error('permission-denied');
-                
-                const processId = taskData.selectedProcessId || boardDoc.data()?.processId;
-                const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
-                if (!processDoc.exists) throw new Error('process-not-found');
-                process = processDoc.data();
-                
-                const agentIds = process.stages.flatMap((s: any) => s.agentIds || []);
-                if (taskData.selectedAgentId) agentIds.push(taskData.selectedAgentId);
-                if (agentIds.length > 0) {
-                    const agentDocs = await db.collection('legadoAgents').where(admin.firestore.FieldPath.documentId(), 'in', [...new Set(agentIds)]).get();
-                    agents = agentDocs.docs.map(d => ({id: d.id, ...d.data()}));
-                }
-
-                // Determine stages to run
-                let stagesToRun = [];
-                switch(taskData.automationType) {
-                    case 'FULL_PROCESS':
-                        stagesToRun = process.stages;
-                        break;
-                    case 'SINGLE_STEP':
-                        stagesToRun = process.stages.filter((s:any) => s.id === taskData.stageId);
-                        break;
-                    case 'SINGLE_AGENT':
-                        const agent = agents.find(a => a.id === taskData.selectedAgentId);
-                        if (agent) stagesToRun = [{ id: 'single-agent', type: 'AUTOMATED', directPrompt: agent.prompt }];
-                        break;
-                }
-                
-                await taskRef.update({ automationStatus: 'RUNNING' });
-
-                let currentInput = taskData.automationInput || taskData.title;
-                const results = [];
-
-                for (const stage of stagesToRun) {
-                     if (stage.type !== 'AUTOMATED') continue;
-
-                    let stagePrompt = "";
-                    if (stage.agentIds?.length > 0) {
-                        const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
-                        stagePrompt = stageAgents.map(a => a.prompt).join('\\n\\n---\\n\\n');
-                    } else {
-                        stagePrompt = stage.directPrompt || "";
-                    }
-
-                    if (!stagePrompt) continue;
-
-                    const fullPrompt = `${stagePrompt}\\n\\nContexto Anterior: ${currentInput}`;
-                    
-                    const [response] = await client.generateMessage({
-                        model: MODEL_NAME,
-                        prompt: { messages: [{ content: fullPrompt }] },
-                    });
-                    
-                    // @ts-ignore
-                    const output = response.candidates[0]?.content || 'Nenhuma resposta da IA.';
-                    
-                    currentInput = output; // Output of this stage is input for the next
-
-                    results.push({
-                        stageId: stage.id,
-                        stageName: stage.name || 'Agente Único',
-                        output,
-                        completedAt: admin.firestore.FieldValue.serverTimestamp(),
-                    });
-                     // Update Firestore with intermediate results
-                    await taskRef.update({ automationResults: results });
-                }
-
-                await taskRef.update({ automationStatus: 'COMPLETED' });
-                res.status(200).json({ data: { success: true, message: "Processo de automação concluído." } });
-
-            } catch (error: any) {
-                 console.error("Erro ao executar tarefa:", error);
-                 await taskRef.update({ automationStatus: 'FAILED' });
-                 let userMessage = 'Ocorreu um erro ao executar a automação.';
-                 if (error.message === 'not-found') userMessage = "Tarefa não encontrada.";
-                 if (error.message === 'permission-denied') userMessage = "Você não tem permissão.";
-                 if (error.message === 'process-not-found') userMessage = "Processo não encontrado.";
-                 res.status(500).json({ error: 'internal', message: userMessage });
             }
         });
     });

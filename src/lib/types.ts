@@ -412,15 +412,6 @@ export interface LegadoProcess {
   createdAt: Timestamp;
 }
 
-export interface LegadoBoard {
-  id: string;
-  name: string;
-  purpose: string | null;
-  processId: string;
-  ownerId: string;
-  createdAt: Timestamp;
-}
-
 export interface LegadoTask {
   id: string;
   title: string;
@@ -431,7 +422,7 @@ export interface LegadoTask {
     stageId: string;
     stageName: string;
     output: string;
-    completedAt: Timestamp;
+    completedAt: FieldValue;
   }[];
   assignedTo: string | null;
   createdAt: Timestamp;
@@ -608,3 +599,18 @@ export const GenerateBattlePlanOutputSchema = z.object({
   missions: z.array(AiMissionSchema),
 });
 export type GenerateBattlePlanOutput = z.infer<typeof GenerateBattlePlanOutputSchema>;
+
+
+// Legado Automation Flow
+export const LegadoAutomationInputSchema = z.object({
+    uid: z.string(),
+    boardId: z.string(),
+    taskId: z.string(),
+});
+export type LegadoAutomationInput = z.infer<typeof LegadoAutomationInputSchema>;
+
+export const LegadoAutomationOutputSchema = z.object({
+    success: z.boolean(),
+    message: z.string(),
+});
+export type LegadoAutomationOutput = z.infer<typeof LegadoAutomationOutputSchema>;

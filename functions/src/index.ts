@@ -571,4 +571,3 @@ export const executeLegadoTask = functions.region(region)
             }
         });
     });
-

@@ -384,125 +384,6 @@ export interface Suggestion {
 }
 
 
-// --- Tipos da API da Bíblia ---
-
-
-
-export interface BibleBook {
-  id?: string;
-  abbrev: { pt: string; en: string; };
-  author: string;
-  chapters: number;
-  group: string;
-  name: string;
-  testament: 'VT' | 'NT';
-  comment?: string;
-}
-
-export interface BibleChapter {
-    book: {
-      abbrev: { pt: string; en: string };
-      name: string;
-      author: string;
-      group: string;
-      version: string;
-      testament: 'VT' | 'NT';
-    };
-    chapter: {
-      number: number;
-      verses: number;
-    };
-    verses: {
-      number: number;
-      text: string;
-    }[];
-}
-
-// --- Tipos da Minha Armadura ---
-export const ArmorWeaponSchema = z.object({
-  id: z.string(),
-  verseReference: z.string(),
-  verseText: z.string(),
-  bibleVersion: z.string(),
-});
-export type ArmorWeapon = z.infer<typeof ArmorWeaponSchema>;
-
-
-export interface Armor {
-  id: string;
-  userId: string;
-  name: string;
-  description?: string;
-  weapons: ArmorWeapon[];
-  isShared: boolean;
-  isFavorite?: boolean; // Client-side state
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  authorName?: string;
-  authorPhotoURL?: string | null;
-  originalArmorId?: string; // To track copied armors
-}
-
-// --- Tipos do Centro de Treinamento ---
-export type MissionType = 'BIBLE_READING' | 'PRAYER_SANCTUARY' | 'FEELING_JOURNEY' | 'CONFESSION' | 'JOURNAL_ENTRY' | 'FAITH_CONFESSION' | 'YOUTUBE_VIDEO';
-export type MissionStatus = 'PENDING' | 'COMPLETED';
-export type BattlePlanStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type UserBattlePlanStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
-export type MissionFeeling = 'GRATEFUL' | 'CHALLENGED' | 'PEACEFUL' | 'STRENGTHENED' | 'SKIPPED';
-
-export interface Mission {
-  id: string;
-  day: number;
-  title: string;
-  type: MissionType;
-  content: {
-    path: string;
-    completionQueryParam?: string | null;
-    verse?: string | null; // Para 'BIBLE_READING' ou a URL do vídeo
-    details?: any; // Para detalhes extras como livro, capitulo, etc.
-  };
-  leaderNote?: string | null;
-}
-
-export interface BattlePlan {
-  id: string;
-  title: string;
-  description: string;
-  durationDays: number;
-  coverImageUrl: string;
-  creatorId: string;
-  creatorName: string;
-  status: BattlePlanStatus;
-  missions: Mission[];
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export interface UserBattlePlan {
-  id: string; // Combinação de userId e planId para unicidade
-  userId: string;
-  planId: string;
-  planTitle: string; // Denormalized for easy display
-  planCoverImageUrl: string; // Denormalized
-  planCreatorId: string; // Denormalized
-  startDate: Timestamp;
-  status: UserBattlePlanStatus;
-  progressPercentage: number;
-  consentToShareProgress: boolean; // Flag para consentimento do líder
-  completedMissionIds: string[];
-}
-
-export interface MissionLog {
-  id: string;
-  userId: string;
-  planId: string;
-  missionId: string;
-  completedAt: Timestamp;
-  feeling: MissionFeeling | 'SKIPPED';
-  planTitle: string;
-  missionTitle: string;
-}
-
 // --- Tipos do Módulo Legado (Kanban) ---
 
 export interface LegadoAgent {
@@ -712,7 +593,7 @@ export type GenerateBattlePlanInput = z.infer<typeof GenerateBattlePlanInputSche
 export const AiMissionSchema = z.object({
     day: z.number(),
     title: z.string(),
-    type: z.enum(["BIBLE_READING", "PRAYER_SANCTUARY", "FEELING_JOURNEY", "CONFESSION", "JOURNAL_ENTRY", "FAITH_CONFESSION"]),
+    type: z.enum(["BIBLE_READING", "PRAYER_SANCTUARY", "FEELING_JOURNEY", "CONFESSION", "JOURNAL_ENTRY", "FAITH_CONFESSION", "YOUTUBE_VIDEO"]),
     content: z.object({
         verse: z.string().optional().nullable(),
     }),

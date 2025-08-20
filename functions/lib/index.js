@@ -44,10 +44,16 @@ exports.executeLegadoTask = exports.createCongregation = exports.requestToJoinCo
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const cors_1 = __importDefault(require("cors"));
-const axios_1 = __importDefault(require("axios"));
+const google_auth_library_1 = require("google-auth-library");
+const generativelanguage_1 = require("@google-ai/generativelanguage");
 admin.initializeApp();
 const db = admin.firestore();
 const messaging = admin.messaging();
+const MODEL_NAME = "models/gemini-1.5-pro-latest";
+const API_KEY = process.env.GEMINI_API_KEY;
+const client = new generativelanguage_1.DiscussServiceClient({
+    authClient: new google_auth_library_1.GoogleAuth().fromAPIKey(API_KEY),
+});
 // Configuração do CORS
 const corsHandler = (0, cors_1.default)({
     origin: (origin, callback) => {
@@ -253,7 +259,7 @@ exports.approveCongregationMemberRequest = functions.region(region)
         }
         const congregationRef = db.doc(`congregations/${congregationId}`);
         const memberRef = db.doc(`congregations/${congregationId}/members/${targetUserId}`);
-        const userRef = db.doc(`users/${targetUserId}`);
+        const userRef = doc(`users/${targetUserId}`);
         const congregationDoc = await congregationRef.get();
         if (!congregationDoc.exists) {
             res.status(404).json({ error: 'not-found', message: "Congregação não encontrada." });
@@ -300,7 +306,7 @@ exports.requestToJoinCongregation = functions.region(region)
             res.status(400).json({ error: 'invalid-argument', message: 'Código de convite é obrigatório.' });
             return;
         }
-        const userDocRef = db.doc(`users/${uid}`);
+        const userDocRef = doc(`users/${uid}`);
         const userDoc = await userDocRef.get();
         if (!userDoc.exists) {
             res.status(404).json({ error: 'not-found', message: 'Usuário não encontrado.' });
@@ -319,7 +325,7 @@ exports.requestToJoinCongregation = functions.region(region)
         }
         const congregationDoc = querySnapshot.docs[0];
         const congregationId = congregationDoc.id;
-        const memberRef = db.doc(`congregations/${congregationId}/members/${uid}`);
+        const memberRef = doc(`congregations/${congregationId}/members/${uid}`);
         const batch = db.batch();
         batch.set(memberRef, {
             displayName: ((_b = userDoc.data()) === null || _b === void 0 ? void 0 : _b.displayName) || ((_c = userDoc.data()) === null || _c === void 0 ? void 0 : _c.email),
@@ -363,7 +369,7 @@ exports.createCongregation = functions.region(region)
             res.status(400).json({ error: 'invalid-argument', message: 'Todos os campos são obrigatórios.' });
             return;
         }
-        const userDocRef = db.doc(`users/${uid}`);
+        const userDocRef = doc(`users/${uid}`);
         const userDoc = await userDocRef.get();
         if (!userDoc.exists) {
             res.status(404).json({ error: 'not-found', message: 'Usuário não encontrado.' });
@@ -374,7 +380,7 @@ exports.createCongregation = functions.region(region)
             return;
         }
         const congregationRef = db.collection("congregations").doc();
-        const memberRef = db.doc(`congregations/${congregationRef.id}/members/${uid}`);
+        const memberRef = doc(`congregations/${congregationRef.id}/members/${uid}`);
         const batch = db.batch();
         batch.set(congregationRef, {
             name,
@@ -412,8 +418,10 @@ exports.createCongregation = functions.region(region)
  * Função Chamável para executar automações do Legado
  */
 exports.executeLegadoTask = functions.region(region)
+    .runWith({ timeoutSeconds: 300, memory: '1GB' })
     .https.onRequest((req, res) => {
     corsHandler(req, res, async () => {
+        var _a, _b, _c, _d;
         if (req.method !== 'POST') {
             res.status(405).send('Method Not Allowed');
             return;
@@ -429,52 +437,93 @@ exports.executeLegadoTask = functions.region(region)
             return;
         }
         const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+        let taskData;
+        let process;
+        let agents = [];
         try {
-            await db.runTransaction(async (transaction) => {
-                var _a, _b;
-                const taskDoc = await transaction.get(taskRef);
-                if (!taskDoc.exists) {
-                    throw new Error('not-found');
+            // Initial update to set status to PENDING
+            await taskRef.update({ automationStatus: 'PENDING', automationResults: [] });
+            // Fetch all necessary data
+            const taskDoc = await taskRef.get();
+            if (!taskDoc.exists)
+                throw new Error('not-found');
+            taskData = taskDoc.data();
+            const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
+            if (!boardDoc.exists() || ((_a = boardDoc.data()) === null || _a === void 0 ? void 0 : _a.ownerId) !== uid)
+                throw new Error('permission-denied');
+            const processId = taskData.selectedProcessId || ((_b = boardDoc.data()) === null || _b === void 0 ? void 0 : _b.processId);
+            const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
+            if (!processDoc.exists())
+                throw new Error('process-not-found');
+            process = processDoc.data();
+            const agentIds = process.stages.flatMap((s) => s.agentIds || []);
+            if (taskData.selectedAgentId)
+                agentIds.push(taskData.selectedAgentId);
+            if (agentIds.length > 0) {
+                const agentDocs = await db.collection('legadoAgents').where(admin.firestore.FieldPath.documentId(), 'in', [...new Set(agentIds)]).get();
+                agents = agentDocs.docs.map(d => (Object.assign({ id: d.id }, d.data())));
+            }
+            // Determine stages to run
+            let stagesToRun = [];
+            switch (taskData.automationType) {
+                case 'FULL_PROCESS':
+                    stagesToRun = process.stages;
+                    break;
+                case 'SINGLE_STEP':
+                    stagesToRun = process.stages.filter((s) => s.id === taskData.stageId);
+                    break;
+                case 'SINGLE_AGENT':
+                    const agent = agents.find(a => a.id === taskData.selectedAgentId);
+                    if (agent)
+                        stagesToRun = [{ id: 'single-agent', type: 'AUTOMATED', directPrompt: agent.prompt }];
+                    break;
+            }
+            await taskRef.update({ automationStatus: 'RUNNING' });
+            let currentInput = taskData.automationInput || taskData.title;
+            const results = [];
+            for (const stage of stagesToRun) {
+                if (stage.type !== 'AUTOMATED')
+                    continue;
+                let stagePrompt = "";
+                if (((_c = stage.agentIds) === null || _c === void 0 ? void 0 : _c.length) > 0) {
+                    const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
+                    stagePrompt = stageAgents.map(a => a.prompt).join('\\n\\n---\\n\\n');
                 }
-                const taskData = taskDoc.data();
-                const boardRef = db.doc(`legadoBoards/${boardId}`);
-                const boardDoc = await transaction.get(boardRef);
-                if (!boardDoc.exists() || ((_a = boardDoc.data()) === null || _a === void 0 ? void 0 : _a.ownerId) !== uid) {
-                    throw new Error('permission-denied');
+                else {
+                    stagePrompt = stage.directPrompt || "";
                 }
-                // Encontrar o webhook
-                const processRef = db.doc(`legadoProcesses/${(taskData === null || taskData === void 0 ? void 0 : taskData.selectedProcessId) || ((_b = boardDoc.data()) === null || _b === void 0 ? void 0 : _b.processId)}`);
-                const processDoc = await transaction.get(processRef);
-                if (!processDoc.exists()) {
-                    throw new Error('process-not-found');
-                }
-                const processData = processDoc.data();
-                const stage = processData === null || processData === void 0 ? void 0 : processData.stages.find((s) => s.id === (taskData === null || taskData === void 0 ? void 0 : taskData.stageId));
-                if (!(stage === null || stage === void 0 ? void 0 : stage.webhookUrl)) {
-                    throw new Error('no-webhook');
-                }
-                // Atualiza o status da tarefa para PENDING
-                transaction.update(taskRef, { automationStatus: 'PENDING' });
-                // Dispara o webhook
-                await axios_1.default.post(stage.webhookUrl, {
-                    taskId: taskId,
-                    boardId: boardId,
-                    taskData: taskData
+                if (!stagePrompt)
+                    continue;
+                const fullPrompt = `${stagePrompt}\\n\\nContexto Anterior: ${currentInput}`;
+                const [response] = await client.generateMessage({
+                    model: MODEL_NAME,
+                    prompt: { messages: [{ content: fullPrompt }] },
                 });
-            });
-            res.status(200).json({ data: { success: true, message: "Automação iniciada." } });
+                // @ts-ignore
+                const output = ((_d = response.candidates[0]) === null || _d === void 0 ? void 0 : _d.content) || 'Nenhuma resposta da IA.';
+                currentInput = output; // Output of this stage is input for the next
+                results.push({
+                    stageId: stage.id,
+                    stageName: stage.name || 'Agente Único',
+                    output,
+                    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+                });
+                // Update Firestore with intermediate results
+                await taskRef.update({ automationResults: results });
+            }
+            await taskRef.update({ automationStatus: 'COMPLETED' });
+            res.status(200).json({ data: { success: true, message: "Processo de automação concluído." } });
         }
         catch (error) {
             console.error("Erro ao executar tarefa:", error);
-            let userMessage = 'Ocorreu um erro ao iniciar a automação.';
+            await taskRef.update({ automationStatus: 'FAILED' });
+            let userMessage = 'Ocorreu um erro ao executar a automação.';
             if (error.message === 'not-found')
                 userMessage = "Tarefa não encontrada.";
             if (error.message === 'permission-denied')
-                userMessage = "Você não tem permissão para executar esta tarefa.";
+                userMessage = "Você não tem permissão.";
             if (error.message === 'process-not-found')
-                userMessage = "O processo de automação associado não foi encontrado.";
-            if (error.message === 'no-webhook')
-                userMessage = "Nenhum webhook configurado para esta etapa.";
+                userMessage = "Processo não encontrado.";
             res.status(500).json({ error: 'internal', message: userMessage });
         }
     });

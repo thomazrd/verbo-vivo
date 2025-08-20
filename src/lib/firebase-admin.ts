@@ -1,3 +1,4 @@
+
 // src/lib/firebase-admin.ts
 import 'server-only';
 import * as admin from 'firebase-admin';
@@ -22,5 +23,6 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 const auth = admin.auth();
+const adminApp = admin.app();
 
-export { db, auth };
+export { db, auth, adminApp };

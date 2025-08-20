@@ -7,12 +7,13 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { db } from "@/lib/firebase";
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
-import type { LegadoBoard } from "@/lib/types";
+import type { LegadoBoard, LegadoProcess } from "@/lib/types";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, LayoutTemplate, ChevronRight } from "lucide-react";
+import { CreateBoardModal } from "./CreateBoardModal";
 
 function BoardCard({ board }: { board: LegadoBoard }) {
   return (
@@ -37,7 +38,9 @@ export function LegadoDashboardClient() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [boards, setBoards] = useState<LegadoBoard[]>([]);
+  const [processes, setProcesses] = useState<LegadoProcess[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -46,12 +49,12 @@ export function LegadoDashboardClient() {
       return;
     }
 
-    const q = query(
+    const boardsQuery = query(
         collection(db, "legadoBoards"),
         where("ownerId", "==", user.uid),
         orderBy("createdAt", "desc")
     );
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubBoards = onSnapshot(boardsQuery, (querySnapshot) => {
         const userBoards = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoBoard));
         setBoards(userBoards);
         setIsLoading(false);
@@ -59,8 +62,21 @@ export function LegadoDashboardClient() {
         console.error("Error fetching boards:", error);
         setIsLoading(false);
     });
+    
+    const processesQuery = query(
+        collection(db, "legadoProcesses"),
+        where("creatorId", "==", user.uid),
+        orderBy("createdAt", "desc")
+    );
+    const unsubProcesses = onSnapshot(processesQuery, (querySnapshot) => {
+        const userProcesses = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoProcess));
+        setProcesses(userProcesses);
+    });
 
-    return () => unsubscribe();
+    return () => {
+        unsubBoards();
+        unsubProcesses();
+    };
   }, [user, authLoading, router]);
 
   if (isLoading || authLoading) {
@@ -79,36 +95,40 @@ export function LegadoDashboardClient() {
   }
 
   return (
-    <div className="container mx-auto max-w-4xl py-8 px-4">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Meus Projetos</h1>
-          <p className="mt-1 text-muted-foreground">
-            Visualize e gerencie seus quadros de automação.
-          </p>
+    <>
+      <div className="container mx-auto max-w-4xl py-8 px-4">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Meus Projetos</h1>
+            <p className="mt-1 text-muted-foreground">
+              Visualize e gerencie seus quadros de automação.
+            </p>
+          </div>
+          <Button onClick={() => setIsCreateModalOpen(true)}> 
+              <Plus className="mr-2 h-4 w-4" />
+              Novo Projeto
+          </Button>
         </div>
-        <Button asChild>
-            {/* O onboarding lida com a criação, aqui seria para criar um novo quando já existem outros */}
-            <Link href="/legado/onboarding"> 
-                <Plus className="mr-2 h-4 w-4" />
-                Novo Projeto
-            </Link>
-        </Button>
-      </div>
 
-      {boards.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed rounded-lg">
-            <LayoutTemplate className="h-12 w-12 mx-auto text-muted-foreground" />
-            <h3 className="mt-4 text-xl font-semibold">Nenhum projeto encontrado</h3>
-            <p className="mt-2 text-muted-foreground">Clique em "Novo Projeto" para começar a automatizar suas ideias.</p>
-        </div>
-      ) : (
-        <div className="grid md:grid-cols-2 gap-4">
-            {boards.map(board => (
-                <BoardCard key={board.id} board={board} />
-            ))}
-        </div>
-      )}
-    </div>
+        {boards.length === 0 ? (
+          <div className="text-center py-16 border-2 border-dashed rounded-lg">
+              <LayoutTemplate className="h-12 w-12 mx-auto text-muted-foreground" />
+              <h3 className="mt-4 text-xl font-semibold">Nenhum projeto encontrado</h3>
+              <p className="mt-2 text-muted-foreground">Clique em "Novo Projeto" para começar a automatizar suas ideias.</p>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-4">
+              {boards.map(board => (
+                  <BoardCard key={board.id} board={board} />
+              ))}
+          </div>
+        )}
+      </div>
+      <CreateBoardModal 
+        isOpen={isCreateModalOpen} 
+        onClose={() => setIsCreateModalOpen(false)}
+        processes={processes}
+      />
+    </>
   );
 }

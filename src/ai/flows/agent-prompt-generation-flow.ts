@@ -45,7 +45,7 @@ const generateAgentPromptFlow = ai.defineFlow(
       config: { temperature: 0.7 },
     });
 
-    const promptText = llmResponse.text();
+    const promptText = llmResponse.text;
     if (!promptText) {
       throw new Error('A IA não conseguiu gerar um prompt.');
     }

@@ -78,6 +78,18 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         },
     });
     
+    useEffect(() => {
+        form.reset({
+            title: task.title || '',
+            description: task.automationInput || '',
+            automationType: task.automationType || 'MANUAL',
+            selectedProcessId: task.selectedProcessId || process.id,
+            selectedStepId: task.selectedStepId || undefined,
+            selectedAgentId: task.selectedAgentId || undefined,
+            automationInput: task.automationInput || '',
+        })
+    }, [task, process, form]);
+
     const automationType = form.watch('automationType');
 
     const handleSave = async (values: TaskFormValues) => {
@@ -144,6 +156,9 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                     <TabsContent value="details">
                         <DialogHeader className="pt-4">
                             <DialogTitle>Detalhes da Tarefa</DialogTitle>
+                            <DialogDescription>
+                                Visualize e configure os detalhes e a automação desta tarefa.
+                            </DialogDescription>
                         </DialogHeader>
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-2">

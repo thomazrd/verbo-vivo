@@ -37,6 +37,8 @@ const legadoAutomationFlow = ai.defineFlow(
         if (!boardDoc.exists || boardDoc.data()?.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
         const processId = taskData.selectedProcessId || boardDoc.data()?.processId;
+        if (!processId) throw new Error("ID do processo não encontrado no quadro ou na tarefa.");
+        
         const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
         if (!processDoc.exists) throw new Error("Processo de automação não encontrado.");
         const process = processDoc.data() as LegadoProcess;
@@ -48,8 +50,10 @@ const legadoAutomationFlow = ai.defineFlow(
         let agents: LegadoAgent[] = [];
         if (agentIdsInProcess.length > 0) {
             const agentRefs = [...new Set(agentIdsInProcess)].map(id => db.doc(`legadoAgents/${id}`));
-            const agentDocs = await db.getAll(...agentRefs);
-            agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent));
+            if (agentRefs.length > 0) {
+              const agentDocs = await db.getAll(...agentRefs);
+              agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent)).filter(a => a.name);
+            }
         }
         
         let stagesToRun = [];
@@ -115,7 +119,7 @@ const legadoAutomationFlow = ai.defineFlow(
 
     } catch (error: any) {
         console.error("Erro ao executar automação:", error);
-        await taskRef.update({ automationStatus: 'FAILED' });
+        await taskRef.update({ automationStatus: 'FAILED', automationResults: FieldValue.arrayUnion({ error: error.message, completedAt: FieldValue.serverTimestamp() }) });
         return { success: false, message: error.message || "Ocorreu um erro interno." };
     }
   }

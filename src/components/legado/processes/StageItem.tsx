@@ -4,10 +4,9 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useFormContext, Controller } from 'react-hook-form';
-import { GripVertical, Trash2, Settings, Bot, Webhook } from 'lucide-react';
+import { GripVertical, Trash2, Settings, Bot, Webhook, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -21,13 +20,13 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 interface StageItemProps {
+  id: string;
   index: number;
-  control: any; // from useForm
   remove: (index: number) => void;
 }
 
-export function StageItem({ index, control, remove }: StageItemProps) {
-  const { watch, setValue } = useFormContext();
+export function StageItem({ id, index, remove }: StageItemProps) {
+  const { control, watch } = useFormContext();
   const stageType = watch(`stages.${index}.type`);
 
   const {
@@ -36,7 +35,7 @@ export function StageItem({ index, control, remove }: StageItemProps) {
     setNodeRef,
     transform,
     transition,
-  } = useSortable({ id: control.fields[index].id });
+  } = useSortable({ id });
 
   const style = {
     transform: CSS.Transform.toString(transform),

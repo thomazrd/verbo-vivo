@@ -162,7 +162,7 @@ export function ProcessBuilder() {
                          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                             <SortableContext items={fields} strategy={verticalListSortingStrategy}>
                                 {fields.map((field, index) => (
-                                    <StageItem key={field.id} index={index} control={form.control} remove={remove} />
+                                    <StageItem key={field.id} id={field.id} index={index} remove={remove} />
                                 ))}
                             </SortableContext>
                         </DndContext>

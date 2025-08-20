@@ -255,7 +255,6 @@ export const onCongregationApproval = functions.region(region)
 export const approveCongregationMemberRequest = functions.region(region)
     .https.onRequest((req, res) => {
         corsHandler(req, res, async () => {
-            var _a, _b;
             if (req.method !== 'POST') {
                 res.status(405).send('Method Not Allowed');
                 return;
@@ -284,7 +283,7 @@ export const approveCongregationMemberRequest = functions.region(region)
             }
 
             // Verificar se o chamador é um admin da congregação
-            const isAdmin = ((_b = (_a = congregationDoc.data()) === null || _a === void 0 ? void 0 : _a.admins) === null || _b === void 0 ? void 0 : _b[adminUid]) === true;
+            const isAdmin = (congregationDoc.data()?.admins)[adminUid] === true;
             if (!isAdmin) {
                 res.status(403).json({ error: 'permission-denied', message: "Você não tem permissão para aprovar membros." });
                 return;
@@ -311,7 +310,6 @@ export const approveCongregationMemberRequest = functions.region(region)
 export const requestToJoinCongregation = functions.region(region)
     .https.onRequest((req, res) => {
         corsHandler(req, res, async () => {
-            var _a, _b, _c, _d;
             if (req.method !== 'POST') {
                 res.status(405).send('Method Not Allowed');
                 return;
@@ -335,7 +333,7 @@ export const requestToJoinCongregation = functions.region(region)
                 res.status(404).json({ error: 'not-found', message: 'Usuário não encontrado.' });
                 return;
             }
-            if ((_a = userDoc.data()) === null || _a === void 0 ? void 0 : _a.congregationId) {
+            if (userDoc.data()?.congregationId) {
                 res.status(412).json({ error: 'failed-precondition', message: 'Você já faz parte ou solicitou entrada em uma congregação.' });
                 return;
             }
@@ -355,8 +353,8 @@ export const requestToJoinCongregation = functions.region(region)
             
             const batch = db.batch();
             batch.set(memberRef, {
-                displayName: ((_b = userDoc.data()) === null || _b === void 0 ? void 0 : _b.displayName) || ((_c = userDoc.data()) === null || _c === void 0 ? void 0 : _c.email),
-                photoURL: ((_d = userDoc.data()) === null || _d === void 0 ? void 0 : _d.photoURL) || null,
+                displayName: userDoc.data()?.displayName || userDoc.data()?.email,
+                photoURL: userDoc.data()?.photoURL || null,
                 status: 'PENDING',
                 requestedAt: admin.firestore.FieldValue.serverTimestamp()
             });
@@ -381,7 +379,6 @@ export const requestToJoinCongregation = functions.region(region)
 export const createCongregation = functions.region(region)
     .https.onRequest((req, res) => {
         corsHandler(req, res, async () => {
-             var _a, _b, _c, _d;
              if (req.method !== 'POST') {
                 res.status(405).send('Method Not Allowed');
                 return;
@@ -407,7 +404,7 @@ export const createCongregation = functions.region(region)
                 res.status(404).json({ error: 'not-found', message: 'Usuário não encontrado.' });
                 return;
             }
-            if ((_a = userDoc.data()) === null || _a === void 0 ? void 0 : _a.congregationId) {
+            if (userDoc.data()?.congregationId) {
                 res.status(412).json({ error: 'failed-precondition', message: 'Você já está em uma congregação.' });
                 return;
             }
@@ -431,8 +428,8 @@ export const createCongregation = functions.region(region)
             });
             
             batch.set(memberRef, {
-                displayName: ((_b = userDoc.data()) === null || _b === void 0 ? void 0 : _b.displayName) || ((_c = userDoc.data()) === null || _c === void 0 ? void 0 : _c.email),
-                photoURL: ((_d = userDoc.data()) === null || _d === void 0 ? void 0 : _d.photoURL) || null,
+                displayName: userDoc.data()?.displayName || userDoc.data()?.email,
+                photoURL: userDoc.data()?.photoURL || null,
                 joinedAt: admin.firestore.FieldValue.serverTimestamp(),
                 status: 'ADMIN',
             });
@@ -459,7 +456,6 @@ export const executeLegadoTask = functions.region(region)
     .runWith({ timeoutSeconds: 300, memory: '1GB' })
     .https.onRequest((req, res) => {
         corsHandler(req, res, async () => {
-            var _a, _b, _c, _d;
             if (req.method !== 'POST') {
                 res.status(405).send('Method Not Allowed');
                 return;
@@ -493,7 +489,7 @@ export const executeLegadoTask = functions.region(region)
 
                 const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
                 if (!boardDoc.exists || boardDoc.data()?.ownerId !== uid) throw new Error('permission-denied');
-
+                
                 const processId = taskData.selectedProcessId || boardDoc.data()?.processId;
                 const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
                 if (!processDoc.exists) throw new Error('process-not-found');

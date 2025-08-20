@@ -134,17 +134,17 @@ const region = "us-central1";
 exports.onNewPostLike = functions.region(region)
     .firestore.document("congregations/{congregationId}/posts/{postId}/likes/{userId}")
     .onCreate(async (snapshot, context) => {
-    var _a, _b, _c;
+    var _e, _f, _g;
     const { congregationId, postId, userId: actorId } = context.params;
     const postDoc = await db.doc(`congregations/${congregationId}/posts/${postId}`).get();
     if (!postDoc.exists)
         return;
     const actorDoc = await db.doc(`users/${actorId}`).get();
     await createAndSendNotification({
-        recipientId: (_a = postDoc.data()) === null || _a === void 0 ? void 0 : _a.authorId,
+        recipientId: (_e = postDoc.data()) === null || _e === void 0 ? void 0 : _e.authorId,
         actorId,
-        actorName: ((_b = actorDoc.data()) === null || _b === void 0 ? void 0 : _b.displayName) || "Alguém",
-        actorPhotoURL: ((_c = actorDoc.data()) === null || _c === void 0 ? void 0 : _c.photoURL) || null,
+        actorName: ((_f = actorDoc.data()) === null || _f === void 0 ? void 0 : _f.displayName) || "Alguém",
+        actorPhotoURL: ((_g = actorDoc.data()) === null || _g === void 0 ? void 0 : _g.photoURL) || null,
         type: "POST_LIKE",
         entityId: postId,
         entityPath: `/community/${congregationId}`,
@@ -154,28 +154,28 @@ exports.onNewPostLike = functions.region(region)
 exports.onNewComment = functions.region(region)
     .firestore.document("congregations/{congregationId}/posts/{postId}/comments/{commentId}")
     .onCreate(async (snapshot, context) => {
-    var _a, _b, _c, _d;
+    var _e, _f, _g, _h;
     const { congregationId, postId, commentId } = context.params;
     const commentData = snapshot.data();
     const actorId = commentData.authorId;
     const actorDoc = await db.doc(`users/${actorId}`).get();
     const baseNotification = {
         actorId,
-        actorName: ((_a = actorDoc.data()) === null || _a === void 0 ? void 0 : _a.displayName) || "Alguém",
-        actorPhotoURL: ((_b = actorDoc.data()) === null || _b === void 0 ? void 0 : _b.photoURL) || null,
+        actorName: ((_e = actorDoc.data()) === null || _e === void 0 ? void 0 : _e.displayName) || "Alguém",
+        actorPhotoURL: ((_f = actorDoc.data()) === null || _f === void 0 ? void 0 : _f.photoURL) || null,
         entityId: commentId,
         entityPath: `/community/${congregationId}`,
     };
     if (commentData.parentCommentId) { // É uma resposta
         const parentCommentDoc = await db.doc(`congregations/${congregationId}/posts/${postId}/comments/${commentData.parentCommentId}`).get();
         if (parentCommentDoc.exists) {
-            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_c = parentCommentDoc.data()) === null || _c === void 0 ? void 0 : _c.authorId, type: "REPLY" }));
+            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_g = parentCommentDoc.data()) === null || _g === void 0 ? void 0 : _g.authorId, type: "REPLY" }));
         }
     }
     else { // É um comentário no post
         const postDoc = await db.doc(`congregations/${congregationId}/posts/${postId}`).get();
         if (postDoc.exists) {
-            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_d = postDoc.data()) === null || _d === void 0 ? void 0 : _d.authorId, type: "NEW_COMMENT" }));
+            await createAndSendNotification(Object.assign(Object.assign({}, baseNotification), { recipientId: (_h = postDoc.data()) === null || _h === void 0 ? void 0 : _h.authorId, type: "NEW_COMMENT" }));
         }
     }
 });
@@ -219,7 +219,7 @@ exports.onNewPost = functions.region(region)
 exports.onCongregationApproval = functions.region(region)
     .firestore.document("congregations/{congregationId}/members/{userId}")
     .onUpdate(async (change, context) => {
-    var _a;
+    var _e;
     const { congregationId, userId: recipientId } = context.params;
     const before = change.before.data();
     const after = change.after.data();
@@ -228,7 +228,7 @@ exports.onCongregationApproval = functions.region(region)
         await createAndSendNotification({
             recipientId,
             actorId: congregationId, // Pode ser o ID do admin que aprovou, se passado para a função.
-            actorName: ((_a = congregationDoc.data()) === null || _a === void 0 ? void 0 : _a.name) || "Sua Congregação",
+            actorName: ((_e = congregationDoc.data()) === null || _e === void 0 ? void 0 : _e.name) || "Sua Congregação",
             actorPhotoURL: null,
             type: "CONGREGATION_APPROVAL",
             entityId: congregationId,
@@ -259,7 +259,7 @@ exports.approveCongregationMemberRequest = functions.region(region)
         }
         const congregationRef = db.doc(`congregations/${congregationId}`);
         const memberRef = db.doc(`congregations/${congregationId}/members/${targetUserId}`);
-        const userRef = doc(`users/${targetUserId}`);
+        const userRef = db.doc(`users/${targetUserId}`);
         const congregationDoc = await congregationRef.get();
         if (!congregationDoc.exists) {
             res.status(404).json({ error: 'not-found', message: "Congregação não encontrada." });
@@ -306,7 +306,7 @@ exports.requestToJoinCongregation = functions.region(region)
             res.status(400).json({ error: 'invalid-argument', message: 'Código de convite é obrigatório.' });
             return;
         }
-        const userDocRef = doc(`users/${uid}`);
+        const userDocRef = db.doc(`users/${uid}`);
         const userDoc = await userDocRef.get();
         if (!userDoc.exists) {
             res.status(404).json({ error: 'not-found', message: 'Usuário não encontrado.' });
@@ -325,7 +325,7 @@ exports.requestToJoinCongregation = functions.region(region)
         }
         const congregationDoc = querySnapshot.docs[0];
         const congregationId = congregationDoc.id;
-        const memberRef = doc(`congregations/${congregationId}/members/${uid}`);
+        const memberRef = db.doc(`congregations/${congregationId}/members/${uid}`);
         const batch = db.batch();
         batch.set(memberRef, {
             displayName: ((_b = userDoc.data()) === null || _b === void 0 ? void 0 : _b.displayName) || ((_c = userDoc.data()) === null || _c === void 0 ? void 0 : _c.email),
@@ -369,7 +369,7 @@ exports.createCongregation = functions.region(region)
             res.status(400).json({ error: 'invalid-argument', message: 'Todos os campos são obrigatórios.' });
             return;
         }
-        const userDocRef = doc(`users/${uid}`);
+        const userDocRef = db.doc(`users/${uid}`);
         const userDoc = await userDocRef.get();
         if (!userDoc.exists) {
             res.status(404).json({ error: 'not-found', message: 'Usuário não encontrado.' });
@@ -380,7 +380,7 @@ exports.createCongregation = functions.region(region)
             return;
         }
         const congregationRef = db.collection("congregations").doc();
-        const memberRef = doc(`congregations/${congregationRef.id}/members/${uid}`);
+        const memberRef = db.doc(`congregations/${congregationRef.id}/members/${uid}`);
         const batch = db.batch();
         batch.set(congregationRef, {
             name,
@@ -421,6 +421,7 @@ exports.executeLegadoTask = functions.region(region)
     .runWith({ timeoutSeconds: 300, memory: '1GB' })
     .https.onRequest((req, res) => {
     corsHandler(req, res, async () => {
+        var _e, _f, _g, _h;
         var _a, _b, _c, _d;
         if (req.method !== 'POST') {
             res.status(405).send('Method Not Allowed');
@@ -449,11 +450,11 @@ exports.executeLegadoTask = functions.region(region)
                 throw new Error('not-found');
             taskData = taskDoc.data();
             const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-            if (!boardDoc.exists() || ((_a = boardDoc.data()) === null || _a === void 0 ? void 0 : _a.ownerId) !== uid)
+            if (!boardDoc.exists || ((_e = boardDoc.data()) === null || _e === void 0 ? void 0 : _e.ownerId) !== uid)
                 throw new Error('permission-denied');
-            const processId = taskData.selectedProcessId || ((_b = boardDoc.data()) === null || _b === void 0 ? void 0 : _b.processId);
+            const processId = taskData.selectedProcessId || ((_f = boardDoc.data()) === null || _f === void 0 ? void 0 : _f.processId);
             const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
-            if (!processDoc.exists())
+            if (!processDoc.exists)
                 throw new Error('process-not-found');
             process = processDoc.data();
             const agentIds = process.stages.flatMap((s) => s.agentIds || []);
@@ -485,7 +486,7 @@ exports.executeLegadoTask = functions.region(region)
                 if (stage.type !== 'AUTOMATED')
                     continue;
                 let stagePrompt = "";
-                if (((_c = stage.agentIds) === null || _c === void 0 ? void 0 : _c.length) > 0) {
+                if (((_g = stage.agentIds) === null || _g === void 0 ? void 0 : _g.length) > 0) {
                     const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
                     stagePrompt = stageAgents.map(a => a.prompt).join('\\n\\n---\\n\\n');
                 }
@@ -500,7 +501,7 @@ exports.executeLegadoTask = functions.region(region)
                     prompt: { messages: [{ content: fullPrompt }] },
                 });
                 // @ts-ignore
-                const output = ((_d = response.candidates[0]) === null || _d === void 0 ? void 0 : _d.content) || 'Nenhuma resposta da IA.';
+                const output = ((_h = response.candidates[0]) === null || _h === void 0 ? void 0 : _h.content) || 'Nenhuma resposta da IA.';
                 currentInput = output; // Output of this stage is input for the next
                 results.push({
                     stageId: stage.id,

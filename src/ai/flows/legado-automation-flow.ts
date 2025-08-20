@@ -7,24 +7,24 @@
 
 import { ai, getModel } from '@/ai/genkit';
 import { z } from 'zod';
-import { LegadoAgent, LegadoProcess, LegadoStage, LegadoTask } from '@/lib/types';
-import { db } from '@/lib/firebase-admin'; // Use Admin SDK
+import { LegadoAgent, LegadoProcess, LegadoStage, LegadoTask, AutomationResult } from '@/lib/types';
+import { db } from '@/lib/firebase-admin'; 
 import { Timestamp } from 'firebase-admin/firestore';
 
-const AutomationInputSchema = z.object({
-  uid: z.string(),
-  boardId: z.string(),
-  taskId: z.string(),
+export const LegadoAutomationInputSchema = z.object({
+    uid: z.string(),
+    boardId: z.string(),
+    taskId: z.string(),
 });
-export type AutomationInput = z.infer<typeof AutomationInputSchema>;
+export type LegadoAutomationInput = z.infer<typeof LegadoAutomationInputSchema>;
 
-const AutomationOutputSchema = z.object({
-  success: z.boolean(),
-  message: z.string(),
+export const LegadoAutomationOutputSchema = z.object({
+    success: z.boolean(),
+    message: z.string(),
 });
-export type AutomationOutput = z.infer<typeof AutomationOutputSchema>;
+export type LegadoAutomationOutput = z.infer<typeof LegadoAutomationOutputSchema>;
 
-export async function executeLegadoAutomation(input: AutomationInput): Promise<AutomationOutput> {
+export async function executeLegadoAutomation(input: LegadoAutomationInput): Promise<LegadoAutomationOutput> {
   return legadoAutomationFlow(input);
 }
 
@@ -32,24 +32,25 @@ export async function executeLegadoAutomation(input: AutomationInput): Promise<A
 const legadoAutomationFlow = ai.defineFlow(
   {
     name: 'legadoAutomationFlow',
-    inputSchema: AutomationInputSchema,
-    outputSchema: AutomationOutputSchema,
+    inputSchema: LegadoAutomationInputSchema,
+    outputSchema: LegadoAutomationOutputSchema,
   },
   async ({ uid, boardId, taskId }) => {
     
     const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+    let taskData: LegadoTask; // Declared outside to be available in catch block
 
     try {
-        await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
-
         const taskDoc = await taskRef.get();
         if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
-        const taskData = taskDoc.data() as LegadoTask;
+        taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
+
+        await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
 
         const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-        if (!boardDoc.exists || boardDoc.data()?.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
+        if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
-        const processId = taskData.selectedProcessId || boardDoc.data()?.processId;
+        const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
         if (!processId) throw new Error("ID do processo não encontrado.");
         
         const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
@@ -62,10 +63,10 @@ const legadoAutomationFlow = ai.defineFlow(
         let agents: LegadoAgent[] = [];
         if (allAgentIds.length > 0) {
             const uniqueAgentIds = [...new Set(allAgentIds)];
-            const agentRefs = uniqueAgentIds.map(id => db.doc(`legadoAgents/${id}`));
-            if (agentRefs.length > 0) {
-                const agentDocs = await db.getAll(...agentRefs);
-                agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent)).filter(a => a.name);
+            if (uniqueAgentIds.length > 0) {
+              const agentRefs = uniqueAgentIds.map(id => db.doc(`legadoAgents/${id}`));
+              const agentDocs = await db.getAll(...agentRefs);
+              agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent)).filter(a => a.name);
             }
         }
         
@@ -86,8 +87,13 @@ const legadoAutomationFlow = ai.defineFlow(
                 break;
         }
 
+        if (stagesToRun.length === 0 && taskData.automationType !== 'MANUAL') {
+            await taskRef.update({ automationStatus: 'COMPLETED' });
+            return { success: true, message: 'Nenhuma etapa automatizada para executar.' };
+        }
+
         let currentInput = taskData.automationInput || taskData.title;
-        let results = [];
+        let results: AutomationResult[] = [];
 
         for (const stage of stagesToRun) {
             let stagePrompt = "";
@@ -111,7 +117,7 @@ const legadoAutomationFlow = ai.defineFlow(
             const output = llmResponse.text;
             currentInput = output;
             
-            const result = {
+            const result: AutomationResult = {
                 stageId: stage.id!,
                 stageName: stage.name!,
                 output: output,

@@ -42,14 +42,14 @@ const legadoAutomationFlow = ai.defineFlow(
 
     try {
         const taskDoc = await taskRef.get();
-        if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
+        if (!taskDoc.exists()) throw new Error("Tarefa não encontrada.");
         taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
 
+        const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
+        if (!boardDoc.exists || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
+        
         await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
 
-        const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-        if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
-        
         const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
         if (!processId) throw new Error("ID do processo não encontrado.");
         
@@ -93,7 +93,7 @@ const legadoAutomationFlow = ai.defineFlow(
         }
 
         let currentInput = taskData.automationInput || taskData.title;
-        let results: AutomationResult[] = [];
+        let results: AutomationResult[] = taskData.automationResults || [];
 
         for (const stage of stagesToRun) {
             let stagePrompt = "";

@@ -8,7 +8,7 @@
 import { ai, getModel } from '@/ai/genkit';
 import { db } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import type { LegadoAgent, LegadoProcess, LegadoStage, LegadoTask, AutomationResult, LegadoAutomationInput, LegadoAutomationOutput } from '@/lib/types';
+import type { LegadoAgent, LegadoProcess, LegadoTask, AutomationResult, LegadoAutomationInput, LegadoAutomationOutput } from '@/lib/types';
 import { LegadoAutomationInputSchema, LegadoAutomationOutputSchema } from '@/lib/types';
 
 // Wrapper function to be called as a server action
@@ -24,24 +24,43 @@ const legadoAutomationFlow = ai.defineFlow(
     outputSchema: LegadoAutomationOutputSchema,
   },
   async ({ uid, boardId, taskId }) => {
-    
-    let taskData: LegadoTask | null = null;
+    console.log(`[Legado Flow] Iniciando automação para taskId: ${taskId}`);
+
     const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+    let taskData: LegadoTask;
 
     try {
+        console.log('[Legado Flow] Lendo documento da tarefa...');
         const taskDoc = await taskRef.get();
-        if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
+        if (!taskDoc.exists) {
+            console.error('[Legado Flow] Erro: Tarefa não encontrada.');
+            throw new Error("Tarefa não encontrada.");
+        }
         taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
-        
+        console.log('[Legado Flow] Documento da tarefa lido com sucesso.');
+
+        console.log('[Legado Flow] Lendo documento do quadro...');
         const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-        if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
+        if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) {
+            console.error('[Legado Flow] Erro: Acesso ao quadro negado.');
+            throw new Error("Acesso ao quadro negado.");
+        }
+        console.log('[Legado Flow] Documento do quadro lido com sucesso.');
         
         const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
-        if (!processId) throw new Error("ID do processo não encontrado.");
+        if (!processId) {
+            console.error('[Legado Flow] Erro: ID do processo não encontrado.');
+            throw new Error("ID do processo não encontrado.");
+        }
         
+        console.log(`[Legado Flow] Lendo processo com ID: ${processId}`);
         const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
-        if (!processDoc.exists()) throw new Error("Processo de automação não encontrado.");
+        if (!processDoc.exists()) {
+            console.error('[Legado Flow] Erro: Processo de automação não encontrado.');
+            throw new Error("Processo de automação não encontrado.");
+        }
         const process = processDoc.data() as LegadoProcess;
+        console.log('[Legado Flow] Processo lido com sucesso.');
 
         const allAgentIds = process.stages.flatMap(s => s.agentIds || []);
         if (taskData.selectedAgentId) allAgentIds.push(taskData.selectedAgentId);
@@ -49,9 +68,11 @@ const legadoAutomationFlow = ai.defineFlow(
         let agents: LegadoAgent[] = [];
         const uniqueAgentIds = [...new Set(allAgentIds)];
         if (uniqueAgentIds.length > 0) {
+            console.log(`[Legado Flow] Lendo agentes: ${uniqueAgentIds.join(', ')}`);
             const agentRefs = uniqueAgentIds.map(id => db.doc(`legadoAgents/${id}`));
             const agentDocs = await db.getAll(...agentRefs);
             agents = agentDocs.map(d => ({id: d.id, ...d.data()} as LegadoAgent)).filter(a => a.name);
+            console.log('[Legado Flow] Agentes lidos com sucesso.');
         }
         
         let stagesToRun: Partial<LegadoStage>[] = [];
@@ -71,16 +92,21 @@ const legadoAutomationFlow = ai.defineFlow(
                 break;
         }
 
+        console.log(`[Legado Flow] Etapas para executar: ${stagesToRun.length}`);
+
         if (stagesToRun.length === 0 && taskData.automationType !== 'MANUAL') {
+            console.log('[Legado Flow] Nenhuma etapa automatizada para executar. Concluindo.');
             await taskRef.update({ automationStatus: 'COMPLETED' });
             return { success: true, message: 'Nenhuma etapa automatizada para executar.' };
         }
         
+        console.log('[Legado Flow] Atualizando status da tarefa para RUNNING.');
         await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
         
         let currentInput = taskData.automationInput || taskData.title;
 
         for (const stage of stagesToRun) {
+            console.log(`[Legado Flow] Executando etapa: ${stage.name}`);
             try {
               let stagePrompt = "";
               let automationSource: 'agents' | 'direct' = 'agents';
@@ -98,14 +124,20 @@ const legadoAutomationFlow = ai.defineFlow(
                   stagePrompt = stage.directPrompt;
               }
 
-              if (!stagePrompt) continue;
+              if (!stagePrompt) {
+                console.log(`[Legado Flow] Etapa ${stage.name} pulada (sem prompt).`);
+                continue;
+              }
 
               const fullPrompt = `${stagePrompt}\\n\\nContexto Anterior: ${currentInput}`;
+              console.log(`[Legado Flow] Enviando prompt para a IA para a etapa ${stage.name}.`);
+
               const llmResponse = await ai.generate({
                   model: getModel(),
                   prompt: fullPrompt,
               });
 
+              console.log(`[Legado Flow] Resposta da IA recebida para a etapa ${stage.name}.`);
               const output = llmResponse.text;
               currentInput = output;
               
@@ -117,12 +149,14 @@ const legadoAutomationFlow = ai.defineFlow(
                   completedAt: Timestamp.now(),
               };
               
+              console.log(`[Legado Flow] Atualizando tarefa com resultado da etapa ${stage.name}.`);
               await taskRef.update({ 
                   automationResults: FieldValue.arrayUnion(result) 
               });
+              console.log(`[Legado Flow] Tarefa atualizada com sucesso para a etapa ${stage.name}.`);
 
             } catch (stageError: any) {
-                // If a stage fails, record it and stop the process.
+                console.error(`[Legado Flow] Erro na etapa '${stage.name}':`, stageError);
                 const errorResult: AutomationResult = {
                     stageId: stage.id!,
                     stageName: stage.name!,
@@ -134,23 +168,24 @@ const legadoAutomationFlow = ai.defineFlow(
                     automationStatus: 'FAILED',
                     automationResults: FieldValue.arrayUnion(errorResult),
                 });
-                // Re-throw the error to be caught by the outer catch block
                 throw new Error(`Falha na etapa '${stage.name}': ${errorResult.error}`);
             }
         }
         
+        console.log('[Legado Flow] Todas as etapas concluídas. Atualizando status para COMPLETED.');
         await taskRef.update({ automationStatus: 'COMPLETED' });
+        console.log('[Legado Flow] Fluxo concluído com sucesso.');
         return { success: true, message: 'Automação concluída com sucesso.' };
 
     } catch (e: any) {
-        console.error("Erro ao executar automação:", e);
-        const errorMessage = String(e);
+        const errorMessage = String(e.message || e);
+        console.error("[Legado Flow] Erro fatal no fluxo:", errorMessage);
         
-        // Final fallback error recording
-        if (taskRef && !taskData?.automationResults?.some(r => !!r.error)) {
-             const finalResult: AutomationResult = {
-                stageId: 'error',
-                stageName: 'Falha na Execução',
+        if (taskRef) {
+            console.log('[Legado Flow] Tentando registrar a falha fatal na tarefa.');
+            const finalResult: Partial<AutomationResult> = {
+                stageId: 'execution-error',
+                stageName: 'Falha na Execução do Fluxo',
                 output: '',
                 error: errorMessage,
                 completedAt: Timestamp.now(),
@@ -158,6 +193,8 @@ const legadoAutomationFlow = ai.defineFlow(
             await taskRef.update({ 
                 automationStatus: 'FAILED',
                 automationResults: FieldValue.arrayUnion(finalResult),
+            }).catch(updateErr => {
+                console.error("[Legado Flow] FALHA AO ATUALIZAR A TAREFA COM O ERRO FATAL:", updateErr);
             });
         }
         return { success: false, message: errorMessage };

@@ -7,7 +7,7 @@
 
 import { ai, getModel } from '@/ai/genkit';
 import { z } from 'zod';
-import { LegadoAutomationInputSchema, LegadoAutomationOutputSchema, LegadoAgent, LegadoProcess, LegadoTask } from '@/lib/types';
+import { LegadoAutomationInputSchema, LegadoAutomationOutputSchema, LegadoAgent, LegadoProcess, LegadoTask, AutomationResult } from '@/lib/types';
 import type { LegadoAutomationInput, LegadoAutomationOutput } from '@/lib/types';
 import { db } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -33,10 +33,11 @@ const legadoAutomationFlow = ai.defineFlow(
         if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
         const taskData = taskDoc.data() as LegadoTask;
 
-        const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
-        if (!boardDoc.exists || boardDoc.data()?.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
+        const boardDoc = await db.doc(`legadoBoards/${boardId}`);
+        const boardSnap = await boardDoc.get();
+        if (!boardSnap.exists || boardSnap.data()?.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
-        const processId = taskData.selectedProcessId || boardDoc.data()?.processId;
+        const processId = taskData.selectedProcessId || boardSnap.data()?.processId;
         if (!processId) throw new Error("ID do processo não encontrado no quadro ou na tarefa.");
         
         const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
@@ -84,34 +85,49 @@ const legadoAutomationFlow = ai.defineFlow(
         
         for (const stage of stagesToRun) {
             let stagePrompt = "";
-            if (stage.agentIds?.length > 0) {
-                const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
-                stagePrompt = stageAgents.map(a => a.prompt).join('\n\n---\n\n');
-            } else {
-                stagePrompt = stage.directPrompt || "";
+            let output = "";
+            let errorResult: string | null = null;
+            
+            try {
+                if (stage.agentIds?.length > 0) {
+                    const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
+                    stagePrompt = stageAgents.map(a => a.prompt).join('\\n\\n---\\n\\n');
+                } else {
+                    stagePrompt = stage.directPrompt || "";
+                }
+
+                if (!stagePrompt) continue;
+
+                const fullPrompt = `${stagePrompt}\\n\\nContexto Anterior: ${currentInput}`;
+                
+                const llmResponse = await ai.generate({
+                    model: getModel(), // Uses default model for now
+                    prompt: fullPrompt,
+                });
+
+                output = llmResponse.text();
+                currentInput = output; // Output of this stage is input for the next
+            } catch (err: any) {
+                console.error(`Error in stage ${stage.name}:`, err);
+                errorResult = err.message || "A IA falhou em processar esta etapa.";
+                output = "ERRO";
+                await taskRef.update({ automationStatus: 'FAILED' });
             }
 
-            if (!stagePrompt) continue;
-
-            const fullPrompt = `${stagePrompt}\n\nContexto Anterior: ${currentInput}`;
-            
-            const llmResponse = await ai.generate({
-                model: getModel(), // Uses default model for now
-                prompt: fullPrompt,
-            });
-
-            const output = llmResponse.text();
-            currentInput = output; // Output of this stage is input for the next
-
-            const result = {
+            const result: AutomationResult = {
                 stageId: stage.id,
                 stageName: stage.name || 'Agente Único',
                 output,
+                error: errorResult,
                 completedAt: FieldValue.serverTimestamp(),
             };
             
-            // Update Firestore with intermediate results
             await taskRef.update({ automationResults: FieldValue.arrayUnion(result) });
+            
+            // If one step fails, stop the entire process.
+            if(errorResult) {
+                return { success: false, message: `O processo falhou na etapa: ${stage.name}.` };
+            }
         }
         
         await taskRef.update({ automationStatus: 'COMPLETED' });
@@ -119,7 +135,7 @@ const legadoAutomationFlow = ai.defineFlow(
 
     } catch (error: any) {
         console.error("Erro ao executar automação:", error);
-        await taskRef.update({ automationStatus: 'FAILED', automationResults: FieldValue.arrayUnion({ error: error.message, completedAt: FieldValue.serverTimestamp() }) });
+        await taskRef.update({ automationStatus: 'FAILED', automationResults: FieldValue.arrayUnion({ stageId: 'SETUP', stageName: 'Setup Inicial', output: '', error: error.message, completedAt: FieldValue.serverTimestamp() }) });
         return { success: false, message: error.message || "Ocorreu um erro interno." };
     }
   }

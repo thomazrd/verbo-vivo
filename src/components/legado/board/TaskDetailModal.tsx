@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -8,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import type { LegadoTask, LegadoProcess, LegadoAgent } from '@/lib/types';
+import type { LegadoTask, LegadoProcess, LegadoAgent, AutomationResult } from '@/lib/types';
 import { executeLegadoAutomationFlow } from '@/ai/flows/legado-automation-flow';
 
 import {
@@ -31,11 +29,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, PlayCircle, Bot, ListChecks, Target } from 'lucide-react';
+import { Loader2, PlayCircle, Bot, ListChecks, Target, CheckCircle, XCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { Card, CardContent } from '@/components/ui/card';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface TaskDetailModalProps {
   isOpen: boolean;
@@ -58,6 +59,34 @@ const formSchema = z.object({
 });
 
 type TaskFormValues = z.infer<typeof formSchema>;
+
+function ResultCard({ result }: { result: AutomationResult }) {
+    const hasError = !!result.error;
+    const completedAt = result.completedAt ? format((result.completedAt as any).toDate(), 'dd/MM/yy HH:mm:ss', { locale: ptBR }) : 'agora';
+
+    return (
+        <Card className={hasError ? "border-destructive/50" : ""}>
+            <CardContent className="p-3">
+                <div className="flex justify-between items-center text-xs text-muted-foreground mb-2">
+                    <span className="font-semibold">{result.stageName}</span>
+                    <span>{completedAt}</span>
+                </div>
+                 {hasError ? (
+                    <div className="p-2 bg-destructive/10 rounded-md">
+                        <p className="text-sm font-semibold text-destructive flex items-center gap-2"><XCircle className="h-4 w-4"/> Falha na Execução</p>
+                        <p className="text-xs text-destructive/80 mt-1">{result.error}</p>
+                    </div>
+                ) : (
+                    <Textarea 
+                        readOnly
+                        value={result.output}
+                        className="text-sm font-mono bg-background/50 h-32"
+                    />
+                )}
+            </CardContent>
+        </Card>
+    )
+}
 
 export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allProcesses, agents }: TaskDetailModalProps) {
     const { user } = useAuth();
@@ -108,7 +137,6 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         try {
             await updateDoc(taskRef, dataToSave);
             toast({ title: "Tarefa atualizada!" });
-            onClose();
         } catch (error) {
             console.error("Error updating task:", error);
             toast({ variant: 'destructive', title: "Erro", description: "Não foi possível salvar a tarefa." });
@@ -124,15 +152,13 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         }
         setIsProcessing(true);
         
-        // First, save any pending changes to ensure the automation runs with the latest data.
         await form.handleSubmit(handleSave)();
 
         try {
             const result = await executeLegadoAutomationFlow({ uid: user.uid, boardId, taskId: task.id });
             
             if (result.success) {
-                toast({ title: "Automação Disparada!", description: result.message });
-                onClose();
+                toast({ title: "Automação Iniciada!", description: result.message });
             } else {
                  toast({ variant: 'destructive', title: "Falha na Automação", description: result.message });
             }
@@ -151,7 +177,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                 <Tabs defaultValue="details">
                      <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="details">Detalhes</TabsTrigger>
-                        <TabsTrigger value="history" disabled>Histórico</TabsTrigger>
+                        <TabsTrigger value="history">Resultados ({task.automationResults?.length || 0})</TabsTrigger>
                     </TabsList>
                     <TabsContent value="details">
                         <DialogHeader className="pt-4">
@@ -206,7 +232,6 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                             </FormItem>
                                         )}
                                     />
-                                    {/* Conditional Dropdowns */}
                                     {automationType === 'FULL_PROCESS' && (
                                          <FormField
                                             control={form.control}
@@ -275,20 +300,13 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                         )}
                                     />
                                      <Button type="button" onClick={handleStartAutomation} className="w-full" disabled={isProcessing}>
-                                        {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlayCircle className="mr-2 h-4 w-4"/>}
-                                        Iniciar Tarefa / Processar
+                                        {isProcessing || task.automationStatus === 'RUNNING' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlayCircle className="mr-2 h-4 w-4"/>}
+                                        {task.automationStatus === 'RUNNING' ? 'Processando...' : 'Iniciar Tarefa / Processar'}
                                     </Button>
                                 </div>
                                 
-                                <div className="space-y-2 pt-4 border-t">
-                                     <h3 className="font-semibold">Resultados da Análise</h3>
-                                     <div className="p-4 bg-muted rounded-md min-h-[100px] text-center text-sm text-muted-foreground flex items-center justify-center">
-                                         Resultados da automação aparecerão aqui.
-                                     </div>
-                                </div>
-                                
                                 <DialogFooter className="pt-6">
-                                    <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+                                    <Button type="button" variant="outline" onClick={onClose}>Fechar</Button>
                                     <Button type="submit" disabled={isSaving}>
                                         {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                         Salvar Alterações
@@ -297,8 +315,14 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                             </form>
                         </Form>
                     </TabsContent>
-                    <TabsContent value="history">
-                        <div className="py-8 text-center text-muted-foreground">O histórico de execuções aparecerá aqui.</div>
+                    <TabsContent value="history" className="max-h-[70vh] overflow-y-auto pr-2">
+                        <div className="py-4 space-y-3">
+                            {task.automationResults?.length > 0 ? (
+                                task.automationResults.map((result, index) => <ResultCard key={index} result={result} />)
+                            ) : (
+                                 <div className="py-8 text-center text-muted-foreground">O histórico de execuções aparecerá aqui.</div>
+                            )}
+                        </div>
                     </TabsContent>
                 </Tabs>
             </DialogContent>

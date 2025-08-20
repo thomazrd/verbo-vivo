@@ -412,22 +412,24 @@ export interface LegadoProcess {
   createdAt: Timestamp;
 }
 
+export interface AutomationResult {
+  stageId: string;
+  stageName: string;
+  output: string;
+  error?: string | null;
+  completedAt: FieldValue;
+}
+
 export interface LegadoTask {
   id: string;
   title: string;
   stageId: string;
   automationStatus: 'IDLE' | 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
   automationInput: string | null;
-  automationResults: {
-    stageId: string;
-    stageName: string;
-    output: string;
-    completedAt: FieldValue;
-  }[];
+  automationResults: AutomationResult[];
   assignedTo: string | null;
   createdAt: Timestamp;
   n8nExecutionId: string | null;
-  // Automation settings
   automationType: 'MANUAL' | 'FULL_PROCESS' | 'SINGLE_STEP' | 'SINGLE_AGENT';
   selectedProcessId?: string | null;
   selectedStepId?: string | null;

@@ -4,7 +4,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useFormContext, Controller } from 'react-hook-form';
-import { GripVertical, Trash2, Settings, Bot, Webhook, Plus } from 'lucide-react';
+import { GripVertical, Trash2, Settings, Bot, Webhook, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,16 +18,22 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import type { LegadoAgent } from '@/lib/types';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Badge } from '@/components/ui/badge';
 
 interface StageItemProps {
   id: string;
   index: number;
   remove: (index: number) => void;
+  agents: LegadoAgent[];
 }
 
-export function StageItem({ id, index, remove }: StageItemProps) {
-  const { control, watch } = useFormContext();
+export function StageItem({ id, index, remove, agents }: StageItemProps) {
+  const { control, watch, setValue, getValues } = useFormContext();
   const stageType = watch(`stages.${index}.type`);
+  const selectedAgentIds = watch(`stages.${index}.agentIds`);
 
   const {
     attributes,
@@ -41,6 +47,21 @@ export function StageItem({ id, index, remove }: StageItemProps) {
     transform: CSS.Transform.toString(transform),
     transition,
   };
+  
+  const handleAgentSelect = (agentId: string) => {
+    const currentIds = getValues(`stages.${index}.agentIds`) || [];
+    if (!currentIds.includes(agentId)) {
+        setValue(`stages.${index}.agentIds`, [...currentIds, agentId]);
+    }
+  }
+
+  const handleAgentRemove = (agentId: string) => {
+    const currentIds = getValues(`stages.${index}.agentIds`) || [];
+    setValue(`stages.${index}.agentIds`, currentIds.filter((id: string) => id !== agentId));
+  }
+  
+  const selectedAgents = agents.filter(agent => selectedAgentIds?.includes(agent.id));
+
 
   return (
     <div ref={setNodeRef} style={style} className="flex items-center gap-2">
@@ -110,9 +131,42 @@ export function StageItem({ id, index, remove }: StageItemProps) {
                         </div>
                          <div className="space-y-2">
                             <Label className="flex items-center gap-2"><Bot className="h-4 w-4"/> Agentes de IA</Label>
-                            <Button type="button" variant="outline" className="w-full" disabled>
-                                <Plus className="mr-2 h-4 w-4" /> Adicionar Agente (em breve)
-                            </Button>
+                            <div className="flex flex-wrap gap-2">
+                                {selectedAgents.map(agent => (
+                                    <Badge key={agent.id} variant="secondary">
+                                        {agent.name}
+                                        <button onClick={() => handleAgentRemove(agent.id)} className="ml-1.5 rounded-full hover:bg-background/50 p-0.5">
+                                            <X className="h-3 w-3"/>
+                                        </button>
+                                    </Badge>
+                                ))}
+                            </div>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button type="button" variant="outline" className="w-full">
+                                        <Plus className="mr-2 h-4 w-4" /> Adicionar Agente
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="p-0 w-64" align="start">
+                                    <Command>
+                                        <CommandInput placeholder="Buscar agente..." />
+                                        <CommandList>
+                                            <CommandEmpty>Nenhum agente encontrado.</CommandEmpty>
+                                            <CommandGroup>
+                                                {agents.map(agent => (
+                                                    <CommandItem
+                                                        key={agent.id}
+                                                        onSelect={() => handleAgentSelect(agent.id)}
+                                                        disabled={selectedAgentIds?.includes(agent.id)}
+                                                    >
+                                                        {agent.name}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
                         </div>
                     </div>
                 )}

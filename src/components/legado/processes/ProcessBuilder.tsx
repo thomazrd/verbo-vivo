@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { addDoc, collection, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, doc, getDoc, updateDoc, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 
 import {
   DndContext,
@@ -34,6 +34,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ArrowLeft, Loader2, Plus, Save } from 'lucide-react';
 import { StageItem } from './StageItem';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { LegadoAgent } from '@/lib/types';
 
 const stageSchema = z.object({
   id: z.string(),
@@ -60,6 +61,7 @@ export function ProcessBuilder({ processId }: ProcessBuilderProps) {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(!!processId);
+  const [agents, setAgents] = useState<LegadoAgent[]>([]);
   const isEditing = !!processId;
 
   const form = useForm<ProcessFormValues>({
@@ -101,6 +103,16 @@ export function ProcessBuilder({ processId }: ProcessBuilderProps) {
         fetchProcess();
     }
   }, [processId, user, form, toast, router, isEditing]);
+
+  useEffect(() => {
+    if (!user) return;
+    const q = query(collection(db, "legadoAgents"), where("creatorId", "==", user.uid));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const userAgents = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LegadoAgent));
+        setAgents(userAgents);
+    });
+    return () => unsubscribe();
+  }, [user]);
 
 
   const sensors = useSensors(
@@ -211,7 +223,13 @@ export function ProcessBuilder({ processId }: ProcessBuilderProps) {
                          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                             <SortableContext items={fields} strategy={verticalListSortingStrategy}>
                                 {fields.map((field, index) => (
-                                    <StageItem key={field.id} id={field.id} index={index} remove={remove} />
+                                    <StageItem 
+                                        key={field.id} 
+                                        id={field.id} 
+                                        index={index} 
+                                        remove={remove} 
+                                        agents={agents}
+                                    />
                                 ))}
                             </SortableContext>
                         </DndContext>

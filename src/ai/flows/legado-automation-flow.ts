@@ -16,19 +16,9 @@ export async function executeLegadoAutomationFlow(input: LegadoAutomationInput):
   return legadoAutomationFlow(input);
 }
 
-const legadoAutomationFlow = ai.defineFlow(
-  {
-    name: 'legadoAutomationFlow',
-    inputSchema: LegadoAutomationInputSchema,
-    outputSchema: LegadoAutomationOutputSchema,
-  },
-  async ({ uid, boardId, taskId }) => {
-    
+const runProcessInBackground = async (uid: string, boardId: string, taskId: string) => {
     const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
-    
     try {
-        await taskRef.update({ automationStatus: 'PENDING', automationResults: [] });
-
         const taskDoc = await taskRef.get();
         if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
         const taskData = taskDoc.data() as LegadoTask;
@@ -44,7 +34,6 @@ const legadoAutomationFlow = ai.defineFlow(
         if (!processDoc.exists) throw new Error("Processo de automação não encontrado.");
         const process = processDoc.data() as LegadoProcess;
 
-        // Fetch all agents that might be needed in one go
         const agentIdsInProcess = process.stages.flatMap((s: any) => s.agentIds || []);
         if (taskData.selectedAgentId) agentIdsInProcess.push(taskData.selectedAgentId);
         
@@ -76,7 +65,7 @@ const legadoAutomationFlow = ai.defineFlow(
         
         if (stagesToRun.length === 0) {
              await taskRef.update({ automationStatus: 'COMPLETED' });
-             return { success: true, message: "Nenhuma etapa automatizada para executar." };
+             return;
         }
 
         await taskRef.update({ automationStatus: 'RUNNING' });
@@ -91,22 +80,22 @@ const legadoAutomationFlow = ai.defineFlow(
             try {
                 if (stage.agentIds?.length > 0) {
                     const stageAgents = agents.filter(a => stage.agentIds.includes(a.id));
-                    stagePrompt = stageAgents.map(a => a.prompt).join('\\n\\n---\\n\\n');
+                    stagePrompt = stageAgents.map(a => a.prompt).join('\n\n---\n\n');
                 } else {
                     stagePrompt = stage.directPrompt || "";
                 }
 
                 if (!stagePrompt) continue;
 
-                const fullPrompt = `${stagePrompt}\\n\\nContexto Anterior: ${currentInput}`;
+                const fullPrompt = `${stagePrompt}\n\nContexto Anterior: ${currentInput}`;
                 
                 const llmResponse = await ai.generate({
-                    model: getModel(), // Uses default model for now
+                    model: getModel(),
                     prompt: fullPrompt,
                 });
 
                 output = llmResponse.text;
-                currentInput = output; // Output of this stage is input for the next
+                currentInput = output;
             } catch (err: any) {
                 console.error(`Error in stage ${stage.name}:`, err);
                 errorResult = err.message || "A IA falhou em processar esta etapa.";
@@ -114,7 +103,7 @@ const legadoAutomationFlow = ai.defineFlow(
                 await taskRef.update({ automationStatus: 'FAILED' });
             }
 
-            const result: AutomationResult = {
+            const result: Omit<AutomationResult, 'completedAt'> & { completedAt: Timestamp } = {
                 stageId: stage.id,
                 stageName: stage.name || 'Agente Único',
                 output,
@@ -124,19 +113,59 @@ const legadoAutomationFlow = ai.defineFlow(
             
             await taskRef.update({ automationResults: FieldValue.arrayUnion(result) });
             
-            // If one step fails, stop the entire process.
             if(errorResult) {
-                return { success: false, message: `O processo falhou na etapa: ${stage.name}.` };
+                return;
             }
         }
         
         await taskRef.update({ automationStatus: 'COMPLETED' });
-        return { success: true, message: "Processo de automação concluído." };
 
     } catch (error: any) {
-        console.error("Erro ao executar automação:", error);
-        await taskRef.update({ automationStatus: 'FAILED', automationResults: FieldValue.arrayUnion({ stageId: 'SETUP', stageName: 'Setup Inicial', output: '', error: error.message, completedAt: Timestamp.now() }) });
-        return { success: false, message: error.message || "Ocorreu um erro interno." };
+        console.error("Erro ao executar automação em background:", error);
+        await taskRef.update({ 
+            automationStatus: 'FAILED', 
+            automationResults: FieldValue.arrayUnion({ 
+                stageId: 'SETUP', 
+                stageName: 'Setup Inicial', 
+                output: '', 
+                error: error.message, 
+                completedAt: Timestamp.now() 
+            }) 
+        });
+    }
+}
+
+const legadoAutomationFlow = ai.defineFlow(
+  {
+    name: 'legadoAutomationFlow',
+    inputSchema: LegadoAutomationInputSchema,
+    outputSchema: LegadoAutomationOutputSchema,
+  },
+  async ({ uid, boardId, taskId }) => {
+    
+    const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+    
+    try {
+        await taskRef.update({ automationStatus: 'PENDING', automationResults: [] });
+
+        // Don't await this. Let it run in the background.
+        runProcessInBackground(uid, boardId, taskId);
+
+        return { success: true, message: "Automação iniciada em segundo plano." };
+
+    } catch (error: any) {
+        console.error("Erro ao iniciar automação:", error);
+        await taskRef.update({ 
+            automationStatus: 'FAILED', 
+            automationResults: FieldValue.arrayUnion({ 
+                stageId: 'SETUP', 
+                stageName: 'Setup Inicial', 
+                output: '', 
+                error: error.message, 
+                completedAt: Timestamp.now() 
+            }) 
+        });
+        return { success: false, message: error.message || "Ocorreu um erro interno ao iniciar." };
     }
   }
 );

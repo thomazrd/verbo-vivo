@@ -128,7 +128,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         
         const dataToSave = {
             title: values.title,
-            automationInput: values.description, // For now, description is the input
+            automationInput: values.description,
             automationType: values.automationType,
             selectedProcessId: values.selectedProcessId || null,
             selectedStepId: values.selectedStepId || null,
@@ -153,15 +153,17 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         }
         setIsProcessing(true);
         
+        // Primeiro, salva as configurações atuais da tarefa.
         await form.handleSubmit(handleSave)();
 
         try {
             const result = await executeLegadoAutomationFlow({ uid: user.uid, boardId, taskId: task.id });
             
-            if (result.success) {
+            if (result?.success) {
                 toast({ title: "Automação Iniciada!", description: result.message });
+                onClose(); // Fecha o modal pois o processo agora roda em background
             } else {
-                 toast({ variant: 'destructive', title: "Falha na Automação", description: result.message });
+                 toast({ variant: 'destructive', title: "Falha ao Iniciar Automação", description: result?.message || "Ocorreu um erro." });
             }
         } catch (error: any) {
             console.error("Error calling executeLegadoAutomationFlow:", error);
@@ -175,18 +177,18 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Detalhes da Tarefa</DialogTitle>
+                    <DialogDescription>
+                        Visualize e configure os detalhes e a automação desta tarefa.
+                    </DialogDescription>
+                </DialogHeader>
                 <Tabs defaultValue="details">
                      <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="details">Detalhes</TabsTrigger>
                         <TabsTrigger value="history">Resultados ({task.automationResults?.length || 0})</TabsTrigger>
                     </TabsList>
                     <TabsContent value="details">
-                        <DialogHeader className="pt-4">
-                            <DialogTitle>Detalhes da Tarefa</DialogTitle>
-                            <DialogDescription>
-                                Visualize e configure os detalhes e a automação desta tarefa.
-                            </DialogDescription>
-                        </DialogHeader>
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-2">
                                 <FormField

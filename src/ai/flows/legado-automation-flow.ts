@@ -40,22 +40,23 @@ const legadoSingleStepFlow = ai.defineFlow(
     outputSchema: SingleStepOutputSchema,
   },
   async ({ uid, boardId, taskId, stageId, previousStepOutput }) => {
-    
-    try {
-        const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
-        const taskDoc = await taskRef.get();
-        if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
-        const taskData = taskDoc.data() as LegadoTask;
+    let taskData: LegadoTask | null = null;
+    const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
 
-        const boardDoc = await db.doc(`legadoBoards/${boardId}`);
+    try {
+        const taskDoc = await taskRef.get();
+        if (!taskDoc.exists()) throw new Error("Tarefa não encontrada.");
+        taskData = taskDoc.data() as LegadoTask;
+
+        const boardDoc = db.doc(`legadoBoards/${boardId}`);
         const boardSnap = await boardDoc.get();
-        if (!boardSnap.exists || boardSnap.data()?.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
+        if (!boardSnap.exists() || boardSnap.data()?.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
         const processId = taskData.selectedProcessId || boardSnap.data()?.processId;
         if (!processId) throw new Error("ID do processo não encontrado.");
         
         const processDoc = await db.doc(`legadoProcesses/${processId}`).get();
-        if (!processDoc.exists) throw new Error("Processo de automação não encontrado.");
+        if (!processDoc.exists()) throw new Error("Processo de automação não encontrado.");
         const process = processDoc.data() as LegadoProcess;
 
         const stage = process.stages.find(s => s.id === stageId);
@@ -93,32 +94,39 @@ const legadoSingleStepFlow = ai.defineFlow(
         });
 
         const output = llmResponse.text;
-
+        
+        const existingResults = taskData.automationResults || [];
+        
         await taskRef.update({
-             automationResults: (taskData.automationResults || []).concat({
+             automationResults: [...existingResults, {
                 stageId: stage.id,
                 stageName: stage.name,
                 output: output,
                 error: null,
                 completedAt: Timestamp.now(),
-            })
+            }]
         });
 
         return { success: true, output, error: null };
 
     } catch (error: any) {
         console.error("Erro ao executar etapa da automação:", error);
-         const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
-         await taskRef.update({
-             automationStatus: 'FAILED',
-             automationResults: (task.automationResults || []).concat({
-                 stageId: stageId,
-                 stageName: 'Erro na Etapa',
-                 output: '',
-                 error: error.message,
-                 completedAt: Timestamp.now(),
-             })
-         });
+        
+        // Log the error back to the task document
+        if (taskRef) {
+            const existingResults = taskData?.automationResults || [];
+            await taskRef.update({
+                automationStatus: 'FAILED',
+                automationResults: [...existingResults, {
+                    stageId: stageId,
+                    stageName: 'Erro na Etapa',
+                    output: '',
+                    error: error.message,
+                    completedAt: Timestamp.now(),
+                }]
+            });
+        }
+        
         return { success: false, output: null, error: error.message };
     }
   }

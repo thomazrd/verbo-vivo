@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import type { LegadoTask, LegadoProcess, LegadoAgent, AutomationResult } from '@/lib/types';
-import { executeLegadoSingleStep } from '@/ai/flows/legado-automation-flow';
+import { executeLegadoAutomation } from '@/ai/flows/legado-automation-flow';
 
 import {
   Dialog,
@@ -37,7 +37,6 @@ import { db } from '@/lib/firebase';
 import { Card, CardContent } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Label } from '@/components/ui/label';
 
 interface TaskDetailModalProps {
   isOpen: boolean;
@@ -51,12 +50,11 @@ interface TaskDetailModalProps {
 
 const formSchema = z.object({
   title: z.string().min(3, "O título deve ter pelo menos 3 caracteres."),
-  description: z.string().optional(),
+  automationInput: z.string().optional(),
   automationType: z.enum(['MANUAL', 'FULL_PROCESS', 'SINGLE_STEP', 'SINGLE_AGENT']).default('MANUAL'),
   selectedProcessId: z.string().optional(),
   selectedStepId: z.string().optional(),
   selectedAgentId: z.string().optional(),
-  automationInput: z.string().optional(),
 });
 
 type TaskFormValues = z.infer<typeof formSchema>;
@@ -99,24 +97,22 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         resolver: zodResolver(formSchema),
         defaultValues: {
             title: task.title || '',
-            description: task.automationInput || '',
+            automationInput: task.automationInput || '',
             automationType: task.automationType || 'MANUAL',
             selectedProcessId: task.selectedProcessId || process.id,
             selectedStepId: task.selectedStepId || undefined,
             selectedAgentId: task.selectedAgentId || undefined,
-            automationInput: task.automationInput || '',
         },
     });
     
     useEffect(() => {
         form.reset({
             title: task.title || '',
-            description: task.automationInput || '',
+            automationInput: task.automationInput || '',
             automationType: task.automationType || 'MANUAL',
             selectedProcessId: task.selectedProcessId || process.id,
             selectedStepId: task.selectedStepId || undefined,
             selectedAgentId: task.selectedAgentId || undefined,
-            automationInput: task.automationInput || '',
         })
     }, [task, process, form]);
 
@@ -128,7 +124,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
         
         const dataToSave = {
             title: values.title,
-            automationInput: values.description,
+            automationInput: values.automationInput,
             automationType: values.automationType,
             selectedProcessId: values.selectedProcessId || null,
             selectedStepId: values.selectedStepId || null,
@@ -151,58 +147,29 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
             toast({ variant: 'destructive', title: "Não autenticado." });
             return;
         }
+        
+        // Save latest settings before running
+        await form.handleSubmit(handleSave)();
+        
         setIsProcessing(true);
         
-        await form.handleSubmit(handleSave)();
-
-        const taskRef = doc(db, `legadoBoards/${boardId}/tasks`, task.id);
-        await updateDoc(taskRef, { automationStatus: 'RUNNING' });
-
         try {
-            const values = form.getValues();
-            const processToRun = allProcesses.find(p => p.id === values.selectedProcessId) || process;
-            
-            let stagesToRun = [];
-            switch(values.automationType) {
-                case 'FULL_PROCESS':
-                    stagesToRun = processToRun.stages.filter(s => s.type === 'AUTOMATED');
-                    break;
-                case 'SINGLE_STEP':
-                    const singleStage = processToRun.stages.find(s => s.id === values.selectedStepId);
-                    if (singleStage && singleStage.type === 'AUTOMATED') stagesToRun.push(singleStage);
-                    break;
-                case 'SINGLE_AGENT':
-                     stagesToRun.push({ id: 'single-agent', type: 'AUTOMATED', name: 'Agente Único', agentIds: values.selectedAgentId ? [values.selectedAgentId] : [] });
-                     break;
+            const result = await executeLegadoAutomation({
+                uid: user.uid,
+                boardId: boardId,
+                taskId: task.id,
+            });
+
+            if(result.success) {
+                toast({ title: "Automação Concluída!", description: "Todas as etapas foram processadas." });
+                onClose();
+            } else {
+                toast({ variant: 'destructive', title: "Falha na Automação", description: result.message });
             }
-
-            let lastOutput: string | null = null;
-            for (const stage of stagesToRun) {
-                const result = await executeLegadoSingleStep({
-                    uid: user.uid,
-                    boardId: boardId,
-                    taskId: task.id,
-                    stageId: stage.id,
-                    previousStepOutput: lastOutput,
-                });
-
-                if (result.success) {
-                    lastOutput = result.output;
-                } else {
-                    toast({ variant: 'destructive', title: `Falha na etapa: ${stage.name}`, description: result.error });
-                    await updateDoc(taskRef, { automationStatus: 'FAILED' });
-                    setIsProcessing(false);
-                    return;
-                }
-            }
-
-            await updateDoc(taskRef, { automationStatus: 'COMPLETED' });
-            toast({ title: "Automação Concluída!", description: "Todas as etapas foram processadas." });
 
         } catch (error: any) {
-            await updateDoc(taskRef, { automationStatus: 'FAILED' });
             const errorMessage = error.message || "Ocorreu um erro desconhecido.";
-            toast({ variant: 'destructive', title: "Erro de Automação", description: errorMessage });
+            toast({ variant: 'destructive', title: "Erro ao Iniciar Automação", description: errorMessage });
         } finally {
             setIsProcessing(false);
         }
@@ -214,13 +181,13 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Detalhes da Tarefa</DialogTitle>
-                     <DialogDescription>
+                    <DialogDescription>
                         Visualize e configure os detalhes e a automação desta tarefa.
                     </DialogDescription>
                 </DialogHeader>
                 <Tabs defaultValue="details">
                      <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="details">Detalhes</TabsTrigger>
+                        <TabsTrigger value="details">Configuração</TabsTrigger>
                         <TabsTrigger value="history">Resultados ({task.automationResults?.length || 0})</TabsTrigger>
                     </TabsList>
                     <TabsContent value="details">
@@ -236,20 +203,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                         </FormItem>
                                     )}
                                 />
-                                <FormField
-                                    control={form.control}
-                                    name="description"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Descrição / Ideia Crua</FormLabel>
-                                            <FormControl>
-                                                <Textarea placeholder="Descreva os detalhes da tarefa ou a ideia a ser processada..." {...field} className="min-h-[120px]" />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-
+                                
                                 <div className="space-y-3 pt-4 border-t">
                                     <h3 className="font-semibold">Automação</h3>
                                     <FormField
@@ -258,7 +212,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Tipo de Automação</FormLabel>
-                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <Select onValueChange={field.onChange} value={field.value}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
                                                         <SelectItem value="MANUAL">Manual (Nenhuma)</SelectItem>
@@ -277,7 +231,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                             render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Processo a ser executado</FormLabel>
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <Select onValueChange={field.onChange} value={field.value}>
                                                          <FormControl><SelectTrigger><SelectValue placeholder="Selecione o processo..." /></SelectTrigger></FormControl>
                                                          <SelectContent>
                                                             {allProcesses.map(proc => <SelectItem key={proc.id} value={proc.id}>{proc.name}</SelectItem>)}
@@ -294,7 +248,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                             render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Etapa do Processo</FormLabel>
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <Select onValueChange={field.onChange} value={field.value}>
                                                          <FormControl><SelectTrigger><SelectValue placeholder="Selecione a etapa..." /></SelectTrigger></FormControl>
                                                          <SelectContent>
                                                             {process.stages.map(stage => <SelectItem key={stage.id} value={stage.id}>{stage.name}</SelectItem>)}
@@ -311,7 +265,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                             render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel>Agente de IA</FormLabel>
-                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <Select onValueChange={field.onChange} value={field.value}>
                                                          <FormControl><SelectTrigger><SelectValue placeholder="Selecione o agente..." /></SelectTrigger></FormControl>
                                                          <SelectContent>
                                                              {agents.map(agent => <SelectItem key={agent.id} value={agent.id}>{agent.name}</SelectItem>)}
@@ -322,32 +276,29 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                                         />
                                     )}
                                 </div>
-                                <div className="space-y-2 pt-4 border-t">
-                                     <h3 className="font-semibold">Execução</h3>
-                                      <FormField
-                                        control={form.control}
-                                        name="automationInput"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Entrada (Input)</FormLabel>
-                                                <FormControl>
-                                                    <Textarea placeholder="Dados para a automação. Pode ser preenchido com a descrição." {...field} className="min-h-[80px]" />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                     <Button type="button" onClick={handleStartAutomation} className="w-full" disabled={isProcessing}>
-                                        {isProcessing || task.automationStatus === 'RUNNING' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlayCircle className="mr-2 h-4 w-4"/>}
-                                        {task.automationStatus === 'RUNNING' ? 'Processando...' : 'Iniciar Tarefa / Processar'}
-                                    </Button>
-                                </div>
+
+                                <FormField
+                                    control={form.control}
+                                    name="automationInput"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Entrada (Input) / Descrição</FormLabel>
+                                            <FormControl>
+                                                <Textarea placeholder="Descreva os detalhes da tarefa ou a ideia a ser processada..." {...field} className="min-h-[120px]" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                                 
-                                <DialogFooter className="pt-6">
-                                    <Button type="button" variant="outline" onClick={onClose}>Fechar</Button>
-                                    <Button type="submit" disabled={isSaving}>
-                                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                <DialogFooter className="pt-6 !justify-between">
+                                    <Button type="submit" variant="secondary" disabled={isSaving || isProcessing}>
+                                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                         Salvar Alterações
+                                    </Button>
+                                    <Button type="button" onClick={handleStartAutomation} className="w-full sm:w-auto" disabled={isProcessing || automationType === 'MANUAL'}>
+                                        {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlayCircle className="mr-2 h-4 w-4"/>}
+                                        {isProcessing ? 'Processando...' : 'Iniciar Tarefa'}
                                     </Button>
                                 </DialogFooter>
                             </form>
@@ -356,7 +307,7 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
                     <TabsContent value="history" className="max-h-[70vh] overflow-y-auto pr-2">
                         <div className="py-4 space-y-3">
                             {task.automationResults?.length > 0 ? (
-                                task.automationResults.map((result, index) => <ResultCard key={index} result={result} />)
+                                [...task.automationResults].reverse().map((result, index) => <ResultCard key={index} result={result} />)
                             ) : (
                                  <div className="py-8 text-center text-muted-foreground">O histórico de execuções aparecerá aqui.</div>
                             )}

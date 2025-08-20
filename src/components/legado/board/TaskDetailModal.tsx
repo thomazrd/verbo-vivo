@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -65,11 +66,12 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
     const form = useForm<TaskFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            title: task.title,
+            title: task.title || '',
             description: task.automationInput || '',
-            // TODO: Persist and load automation settings for the task
-            automationType: 'MANUAL',
-            selectedProcessId: process.id,
+            automationType: task.automationType || 'MANUAL',
+            selectedProcessId: task.selectedProcessId || process.id,
+            selectedStepId: task.selectedStepId || undefined,
+            selectedAgentId: task.selectedAgentId || undefined,
             automationInput: task.automationInput || '',
         },
     });
@@ -79,11 +81,18 @@ export function TaskDetailModal({ isOpen, onClose, task, boardId, process, allPr
     const handleSave = async (values: TaskFormValues) => {
         setIsSaving(true);
         const taskRef = doc(db, `legadoBoards/${boardId}/tasks`, task.id);
+        
+        const dataToSave = {
+            title: values.title,
+            automationInput: values.description, // For now, description is the input
+            automationType: values.automationType,
+            selectedProcessId: values.selectedProcessId || null,
+            selectedStepId: values.selectedStepId || null,
+            selectedAgentId: values.selectedAgentId || null,
+        }
+
         try {
-            await updateDoc(taskRef, {
-                title: values.title,
-                automationInput: values.description // For now, description is the input
-            });
+            await updateDoc(taskRef, dataToSave);
             toast({ title: "Tarefa atualizada!" });
             onClose();
         } catch (error) {

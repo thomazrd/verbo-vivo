@@ -554,7 +554,11 @@ export interface LegadoTask {
   assignedTo: string | null;
   createdAt: Timestamp;
   n8nExecutionId: string | null;
-  processIdOverride?: string | null; // ID of a different process to run for this specific task
+  // Automation settings
+  automationType: 'MANUAL' | 'FULL_PROCESS' | 'SINGLE_STEP' | 'SINGLE_AGENT';
+  selectedProcessId?: string | null;
+  selectedStepId?: string | null;
+  selectedAgentId?: string | null;
 }
 
 

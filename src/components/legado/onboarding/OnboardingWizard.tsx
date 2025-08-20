@@ -155,7 +155,7 @@ export function OnboardingWizard() {
   
   const handleFinish = (boardId: string) => {
     // TODO: Redirect to the actual board view
-    router.push(`/home`); // Placeholder redirect
+    router.push(`/legado/board/${boardId}`);
   };
 
   return (

@@ -17,8 +17,7 @@ export default function LegadoRootPage() {
 
     if (userProfile) {
       if (userProfile.legadoOnboardingCompleted) {
-        // TODO: Redirect to the user's main board list view
-        router.replace("/home"); // Placeholder redirect
+        router.replace("/legado/dashboard"); // Redirect to the user's main board list view
       } else {
         router.replace("/legado/onboarding");
       }

@@ -25,7 +25,7 @@ export const mainNavItems = (t: TFunction) => [
   { href: "/home", label: t('nav_home'), icon: Home },
   { href: "/studies", label: t('nav_studies'), icon: GraduationCap },
   { href: "/battle-plans", label: t('nav_training'), icon: Swords },
-  { href: "/legado", label: "Projetos", icon: LayoutTemplate },
+  { href: "/legado/dashboard", label: "Projetos", icon: LayoutTemplate },
   { href: "/community", label: t('nav_community'), icon: Users },
   { href: "/armor", label: t('nav_my_armor'), icon: Shield },
 ];

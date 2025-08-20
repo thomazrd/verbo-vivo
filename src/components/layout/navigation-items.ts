@@ -20,6 +20,7 @@ import {
   MicVocal,
   LayoutTemplate,
   BookCopy,
+  Bot,
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
@@ -29,6 +30,7 @@ export const mainNavItems = (t: TFunction) => [
   { href: "/battle-plans", label: t('nav_training'), icon: Swords },
   { href: "/legado/dashboard", label: "Quadros", icon: LayoutTemplate },
   { href: "/legado/processes/new", label: "Processos", icon: BookCopy },
+  { href: "/legado/agents", label: "Agentes", icon: Bot },
   { href: "/community", label: t('nav_community'), icon: Users },
   { href: "/armor", label: t('nav_my_armor'), icon: Shield },
 ];

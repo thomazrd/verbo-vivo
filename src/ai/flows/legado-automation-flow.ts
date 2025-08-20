@@ -1,6 +1,12 @@
 
 'use server';
 
+/**
+ * @fileOverview A robust and simplified flow for executing Legado automation tasks.
+ * This implementation uses a single-prompt approach to ensure context integrity
+ * and reliable multi-step processing by the AI model.
+ */
+
 import { ai } from '@/ai/genkit';
 import { getModelAsync as getModel } from '@/ai/genkit';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -12,11 +18,10 @@ import {
   LegadoAutomationOutput,
   LegadoAutomationOutputSchema,
   LegadoProcess,
-  LegadoStage,
   LegadoTask,
   AutomationResult,
 } from '@/lib/types';
-import { defineFlow, runFlow } from 'genkit';
+import { z } from 'zod';
 
 /**
  * Main server action to trigger the Legado automation flow.
@@ -26,248 +31,195 @@ import { defineFlow, runFlow } from 'genkit';
 export async function executeLegadoAutomation(
   input: LegadoAutomationInput
 ): Promise<LegadoAutomationOutput> {
-  return runFlow(legadoAutomationFlow, input);
-}
+  const adminDb = getAdminDb();
+  console.log(
+    `[Legado Flow] Received request for boardId: ${input.boardId}, taskId: ${input.taskId}`
+  );
+  const taskRef = adminDb.doc(
+    `legadoBoards/${input.boardId}/tasks/${input.taskId}`
+  );
 
-const legadoAutomationFlow = defineFlow(
-  {
-    name: 'legadoAutomationFlow',
-    inputSchema: LegadoAutomationInputSchema,
-    outputSchema: LegadoAutomationOutputSchema,
-  },
-  async ({ uid, boardId, taskId }) => {
-    console.log(
-      `[Legado Flow] Starting flow for boardId: ${boardId}, taskId: ${taskId}`
-    );
-    const adminDb = getAdminDb();
-    const taskRef = adminDb.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
+  try {
+    console.log('[Legado Flow] STEP 1: Updating task status to RUNNING.');
+    await taskRef.update({
+      automationStatus: 'RUNNING',
+      automationResults: [], // Clear previous results
+    });
 
-    try {
-      console.log('[Legado Flow] Updating task status to RUNNING.');
-      await taskRef.update({
-        automationStatus: 'RUNNING',
-        automationResults: [],
-      });
+    console.log('[Legado Flow] STEP 2: Fetching all required documents.');
+    const taskDoc = await taskRef.get();
+    if (!taskDoc.exists) throw new Error('Task not found.');
+    const taskData = taskDoc.data() as LegadoTask;
 
-      console.log(
-        `[Legado Flow] Fetching task document from path: ${taskRef.path}`
-      );
-      const taskDoc = await taskRef.get();
-      if (!taskDoc.exists) {
-        console.error('[Legado Flow] ERROR: Task document not found.');
-        throw new Error('Task not found.');
-      }
-      const taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
-      console.log('[Legado Flow] Task data fetched successfully.', taskData);
-
-      console.log(
-        `[Legado Flow] Fetching board document from path: legadoBoards/${boardId}`
-      );
-      const boardDoc = await adminDb.doc(`legadoBoards/${boardId}`).get();
-      if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) {
-        console.error(
-          `[Legado Flow] ERROR: Board access denied. Board exists: ${boardDoc.exists()}, Owner matches: ${
-            boardDoc.data()?.ownerId === uid
-          }`
-        );
-        throw new Error('Board access denied.');
-      }
-      console.log('[Legado Flow] Board data fetched successfully.');
-
-      const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
-      if (!processId) {
-        console.error(
-          '[Legado Flow] ERROR: Automation process ID not found in task or board.'
-        );
-        throw new Error('Automation process ID not found.');
-      }
-
-      console.log(
-        `[Legado Flow] Fetching process document from path: legadoProcesses/${processId}`
-      );
-      const processDoc = await adminDb.doc(`legadoProcesses/${processId}`).get();
-      if (!processDoc.exists()) {
-        console.error(
-          `[Legado Flow] ERROR: Automation process with ID ${processId} not found.`
-        );
-        throw new Error('Automation process not found.');
-      }
-      const process = processDoc.data() as LegadoProcess;
-      console.log('[Legado Flow] Process data fetched successfully.');
-
-      const allAgentIds = [
-        ...new Set(process.stages.flatMap((s) => s.agentIds || [])),
-      ];
-      if (taskData.selectedAgentId) allAgentIds.push(taskData.selectedAgentId);
-
-      console.log('[Legado Flow] Determined all agent IDs:', allAgentIds);
-      let agents: LegadoAgent[] = [];
-      if (allAgentIds.length > 0) {
-        console.log('[Legado Flow] Fetching agent documents.');
-        const agentDocs = await adminDb
-          .collection('legadoAgents')
-          .where(adminDb.FieldPath.documentId(), 'in', allAgentIds)
-          .get();
-        agents = agentDocs.docs.map((d) => ({
-          id: d.id,
-          ...d.data(),
-        })) as LegadoAgent[];
-        console.log(
-          '[Legado Flow] Agents fetched:',
-          agents.map((a) => a.name)
-        );
-      }
-
-      let stagesToRun: Partial<LegadoStage>[] = [];
-
-      switch (taskData.automationType) {
-        case 'FULL_PROCESS':
-          stagesToRun = process.stages.filter((s) => s.type === 'AUTOMATED');
-          break;
-        case 'SINGLE_STEP':
-          const singleStage = process.stages.find(
-            (s) => s.id === taskData.selectedStepId
-          );
-          if (singleStage && singleStage.type === 'AUTOMATED')
-            stagesToRun.push(singleStage);
-          break;
-        case 'SINGLE_AGENT':
-          const agent = agents.find((a) => a.id === taskData.selectedAgentId);
-          if (agent)
-            stagesToRun.push({
-              id: 'single-agent',
-              name: agent.name,
-              type: 'AUTOMATED',
-              agentIds: [agent.id],
-            });
-          break;
-      }
-
-      if (stagesToRun.length === 0 && taskData.automationType !== 'MANUAL') {
-        console.log('[Legado Flow] No automated steps to execute. Completing task.');
-        await taskRef.update({ automationStatus: 'COMPLETED' });
-        return { success: true, message: 'No automated steps to execute.' };
-      }
-      console.log(
-        '[Legado Flow] Stages to run:',
-        stagesToRun.map((s) => s.name)
-      );
-
-      let currentInput = taskData.automationInput || taskData.title;
-
-      for (const stage of stagesToRun) {
-        console.log(`[Legado Flow] --- Starting Stage: ${stage.name} ---`);
-        try {
-          let stagePrompt = '';
-          if (stage.agentIds && stage.agentIds.length > 0) {
-            stagePrompt = agents
-              .filter((a) => stage.agentIds!.includes(a.id))
-              .map((a) => a.prompt)
-              .join('\\n\\n---\\n\\n');
-            console.log(
-              `[Legado Flow] Stage uses ${stage.agentIds.length} agents.`
-            );
-          } else if (stage.directPrompt) {
-            stagePrompt = stage.directPrompt;
-            console.log('[Legado Flow] Stage uses a direct prompt.');
-          }
-
-          if (!stagePrompt) {
-            console.log(
-              `[Legado Flow] Stage '${stage.name}' has no prompt. Skipping.`
-            );
-            continue;
-          }
-
-          const fullPrompt = `Contexto Anterior: ${currentInput}\\n\\n---\\n\\nSua Missão: ${stagePrompt}`;
-          console.log(
-            '[Legado Flow] Composed prompt for AI (first 100 chars):',
-            fullPrompt.substring(0, 100) + '...'
-          );
-
-          const llmResponse = await ai.generate({
-            model: await getModel(),
-            prompt: { text: fullPrompt },
-          });
-          console.log('[Legado Flow] AI response received.');
-
-          const output = llmResponse.text;
-          console.log('[Legado Flow] Extracted output from AI.');
-
-          currentInput = output;
-
-          const result: AutomationResult = {
-            stageId: stage.id!,
-            stageName: stage.name!,
-            output: output,
-            error: null,
-            completedAt: Timestamp.now(),
-          };
-
-          console.log(
-            `[Legado Flow] Updating task with result for stage '${stage.name}'.`
-          );
-          await taskRef.update({
-            automationResults: FieldValue.arrayUnion(result),
-          });
-        } catch (stageError: any) {
-          console.error(
-            `[Legado Flow] FATAL ERROR in stage '${stage.name}':`,
-            stageError
-          );
-          const errorResult: AutomationResult = {
-            stageId: stage.id!,
-            stageName: stage.name!,
-            output: '',
-            error: String(stageError.message || stageError),
-            completedAt: Timestamp.now(),
-          };
-          await taskRef.update({
-            automationStatus: 'FAILED',
-            automationResults: FieldValue.arrayUnion(errorResult),
-          });
-          throw new Error(
-            `Execution failed in stage '${stage.name}': ${errorResult.error}`
-          );
-        }
-        console.log(`[Legado Flow] --- Finished Stage: ${stage.name} ---`);
-      }
-
-      console.log(
-        '[Legado Flow] All stages completed. Updating task status to COMPLETED.'
-      );
-      await taskRef.update({ automationStatus: 'COMPLETED' });
-      return { success: true, message: 'Automation completed successfully.' };
-    } catch (e: any) {
-      console.error(
-        '[Legado Flow] A fatal, uncaught error occurred in the flow:',
-        e
-      );
-      const errorMessage = String(e.message || e);
-      if (taskRef) {
-        console.log(
-          '[Legado Flow] Attempting to update task with FAILED status due to fatal error.'
-        );
-        await taskRef
-          .update({
-            automationStatus: 'FAILED',
-            automationResults: FieldValue.arrayUnion({
-              stageId: 'execution-error',
-              stageName: 'Flow Execution Failed',
-              output: '',
-              error: errorMessage,
-              completedAt: Timestamp.now(),
-            }),
-          })
-          .catch((updateErr) => {
-            console.error(
-              '[Legado Flow] FAILED TO UPDATE TASK WITH FATAL ERROR:',
-              updateErr
-            );
-          });
-      }
-
-      return { success: false, message: errorMessage };
+    const boardDoc = await adminDb
+      .doc(`legadoBoards/${input.boardId}`)
+      .get();
+    if (!boardDoc.exists() || boardDoc.data()!.ownerId !== input.uid) {
+      throw new Error('Board access denied.');
     }
+
+    const processId =
+      taskData.selectedProcessId || boardDoc.data()!.processId;
+    if (!processId) throw new Error('Automation process ID not found.');
+
+    const processDoc = await adminDb
+      .doc(`legadoProcesses/${processId}`)
+      .get();
+    if (!processDoc.exists())
+      throw new Error('Automation process definition not found.');
+    const process = processDoc.data() as LegadoProcess;
+
+    const agentIds = new Set(
+      process.stages.flatMap((s) => s.agentIds || [])
+    );
+    if (taskData.selectedAgentId) agentIds.add(taskData.selectedAgentId);
+
+    let agents: LegadoAgent[] = [];
+    if (agentIds.size > 0) {
+      const agentDocs = await adminDb
+        .collection('legadoAgents')
+        .where(adminDb.FieldPath.documentId(), 'in', Array.from(agentIds))
+        .get();
+      agents = agentDocs.docs.map(
+        (d) => ({ id: d.id, ...d.data() }) as LegadoAgent
+      );
+    }
+    console.log(
+      `[Legado Flow] Fetched ${agents.length} agents for the process.`
+    );
+
+    let stagesToRun = [];
+    switch (taskData.automationType) {
+      case 'FULL_PROCESS':
+        stagesToRun = process.stages.filter((s) => s.type === 'AUTOMATED');
+        break;
+      case 'SINGLE_STEP':
+        const singleStep = process.stages.find(
+          (s) => s.id === taskData.selectedStepId && s.type === 'AUTOMATED'
+        );
+        if (singleStep) stagesToRun.push(singleStep);
+        break;
+      case 'SINGLE_AGENT':
+        const agent = agents.find((a) => a.id === taskData.selectedAgentId);
+        if (agent)
+          stagesToRun.push({
+            id: 'single-agent',
+            name: agent.name,
+            type: 'AUTOMATED',
+            agentIds: [agent.id],
+            directPrompt: agent.prompt,
+            webhookUrl: null,
+          });
+        break;
+      default:
+        console.log('[Legado Flow] Manual task type. No automation to run.');
+        await taskRef.update({ automationStatus: 'COMPLETED' });
+        return { success: true, message: 'Tarefa manual, nenhuma automação executada.' };
+    }
+
+    if (stagesToRun.length === 0) {
+      console.log('[Legado Flow] No automated stages found to execute.');
+      await taskRef.update({ automationStatus: 'COMPLETED' });
+      return { success: true, message: 'Nenhuma etapa automatizada para executar.' };
+    }
+    console.log(
+      `[Legado Flow] Identified ${stagesToRun.length} stages to run.`
+    );
+
+    // AI Execution
+    console.log('[Legado Flow] STEP 3: Preparing and executing AI flow.');
+
+    // Define the schema for the AI's output
+    const StageOutputSchema = z.object({
+      stageId: z.string(),
+      stageName: z.string(),
+      output: z.string(),
+    });
+    
+    const AiFlowOutputSchema = z.object({
+      results: z.array(StageOutputSchema),
+    });
+
+    const llmFlow = ai.defineFlow(
+      {
+        name: 'legadoSinglePromptFlow',
+        inputSchema: z.any(),
+        outputSchema: AiFlowOutputSchema,
+      },
+      async (input) => {
+          
+        const systemPrompt = `Você é um orquestrador de processos de IA. Sua missão é executar uma série de etapas em sequência.
+        O resultado de cada etapa se torna o contexto para a próxima.
+        Você deve fornecer uma resposta JSON contendo uma lista de resultados, um para cada etapa automatizada definida no prompt.`;
+
+        // Build the detailed prompt with all context
+        let detailedPrompt = `Tarefa Inicial: ${input.initialInput}\n\nProcesso a ser executado:\n`;
+        let contextForNextStep = input.initialInput;
+
+        stagesToRun.forEach((stage, index) => {
+            let stageAgents = (stage.agentIds || []).map(id => agents.find(a => a.id === id)).filter(Boolean) as LegadoAgent[];
+            
+            detailedPrompt += `\n--- ETAPA ${index + 1}: ${stage.name} ---\n`;
+            if (stageAgents.length > 0) {
+                detailedPrompt += `Agentes nesta etapa: ${stageAgents.map(a => a.name).join(', ')}\n`;
+                detailedPrompt += `Missão dos Agentes: ${stageAgents.map(a => a.prompt).join('\\n')}\n`;
+            } else if (stage.directPrompt) {
+                 detailedPrompt += `Missão Direta: ${stage.directPrompt}\n`;
+            }
+            detailedPrompt += `Contexto de Entrada para esta etapa: ${contextForNextStep}\n`;
+            detailedPrompt += `Gere o resultado para a etapa "${stage.name}" (ID: ${stage.id}).\n`;
+            contextForNextStep = `[Resultado da Etapa: ${stage.name}]`; // Placeholder for next step
+        });
+
+        const llmResponse = await ai.generate({
+          model: await getModel(),
+          system: systemPrompt,
+          prompt: { text: detailedPrompt },
+          output: { schema: AiFlowOutputSchema },
+          config: { temperature: 0.5 },
+        });
+
+        return llmResponse.output!;
+      }
+    );
+
+    const initialInput = taskData.automationInput || taskData.title;
+    const aiResult = await llmFlow({ initialInput });
+
+    if (!aiResult || !aiResult.results) {
+        throw new Error("A IA não retornou um resultado válido.");
+    }
+    
+    console.log(`[Legado Flow] STEP 4: AI processing complete. Received ${aiResult.results.length} results.`);
+    
+    const finalResults: AutomationResult[] = aiResult.results.map(res => ({
+        ...res,
+        error: null,
+        completedAt: Timestamp.now(),
+    }));
+
+    await taskRef.update({
+      automationResults: finalResults,
+      automationStatus: 'COMPLETED',
+    });
+
+    console.log('[Legado Flow] SUCCESS: Flow completed and task updated.');
+    return { success: true, message: 'Automação concluída com sucesso.' };
+
+  } catch (e: any) {
+    console.error('[Legado Flow] FATAL ERROR:', e.stack);
+    const errorMessage = String(e.message || e);
+    await taskRef.update({
+        automationStatus: 'FAILED',
+        automationResults: FieldValue.arrayUnion({
+            stageId: 'execution-error',
+            stageName: 'Falha na Execução do Fluxo',
+            output: '',
+            error: errorMessage,
+            completedAt: Timestamp.now(),
+        }),
+    }).catch(updateErr => console.error('[Legado Flow] FAILED TO UPDATE TASK WITH FATAL ERROR:', updateErr));
+
+    return { success: false, message: errorMessage };
   }
-);
+}

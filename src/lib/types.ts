@@ -638,3 +638,25 @@ export interface Study {
   metaTags?: string[];
   practicalChallenge?: string | null;
 }
+
+export const ArmorWeaponSchema = z.object({
+  id: z.string(),
+  verseReference: z.string(),
+  verseText: z.string(),
+  bibleVersion: z.string(),
+});
+export type ArmorWeapon = z.infer<typeof ArmorWeaponSchema>;
+
+export interface Armor {
+  id: string;
+  userId: string;
+  authorName: string | null;
+  authorPhotoURL: string | null;
+  originalArmorId?: string; // ID of the shared armor it was copied from
+  name: string;
+  description?: string;
+  weapons: ArmorWeapon[];
+  isShared: boolean;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}

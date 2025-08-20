@@ -7,22 +7,9 @@
 
 import { ai, getModel } from '@/ai/genkit';
 import { z } from 'zod';
-import { LegadoAgent, LegadoProcess, LegadoStage, LegadoTask, AutomationResult } from '@/lib/types';
+import { LegadoAgent, LegadoProcess, LegadoStage, LegadoTask, AutomationResult, LegadoAutomationInputSchema, LegadoAutomationOutputSchema, LegadoAutomationInput, LegadoAutomationOutput } from '@/lib/types';
 import { db } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-
-export const LegadoAutomationInputSchema = z.object({
-    uid: z.string(),
-    boardId: z.string(),
-    taskId: z.string(),
-});
-export type LegadoAutomationInput = z.infer<typeof LegadoAutomationInputSchema>;
-
-export const LegadoAutomationOutputSchema = z.object({
-    success: z.boolean(),
-    message: z.string(),
-});
-export type LegadoAutomationOutput = z.infer<typeof LegadoAutomationOutputSchema>;
 
 // Wrapper function to be called as a server action
 export async function executeLegadoAutomation(input: LegadoAutomationInput): Promise<LegadoAutomationOutput> {
@@ -45,12 +32,12 @@ const legadoAutomationFlow = ai.defineFlow(
         const taskDoc = await taskRef.get();
         if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
         taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
+        
+        await taskRef.update({ automationStatus: 'PENDING' });
 
         const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
         if (!boardDoc.exists || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
-        await taskRef.update({ automationStatus: 'RUNNING' });
-
         const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
         if (!processId) throw new Error("ID do processo não encontrado.");
         
@@ -91,12 +78,13 @@ const legadoAutomationFlow = ai.defineFlow(
             return { success: true, message: 'Nenhuma etapa automatizada para executar.' };
         }
 
+        await taskRef.update({ automationStatus: 'RUNNING' });
+        
         let currentInput = taskData.automationInput || taskData.title;
-        let allResults = taskData.automationResults || [];
 
         for (const stage of stagesToRun) {
             let stagePrompt = "";
-            let automationSource: 'agents' | 'direct' = 'agents'; // Default, adjust as needed
+            let automationSource: 'agents' | 'direct' = 'agents';
 
             if (stage.directPrompt) {
                 automationSource = 'direct';
@@ -130,7 +118,6 @@ const legadoAutomationFlow = ai.defineFlow(
                 completedAt: Timestamp.now(),
             };
             
-            allResults.push(result);
             await taskRef.update({ 
                 automationResults: FieldValue.arrayUnion(result) 
             });
@@ -141,7 +128,7 @@ const legadoAutomationFlow = ai.defineFlow(
 
     } catch (e: any) {
         console.error("Erro ao executar automação:", e);
-        const errorMessage = String(e.message || 'Ocorreu um erro desconhecido durante a automação.');
+        const errorMessage = String(e);
         
         if (taskRef && taskData) {
             const finalResult: AutomationResult = {

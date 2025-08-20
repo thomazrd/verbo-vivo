@@ -417,7 +417,7 @@ export interface AutomationResult {
   stageName: string;
   output: string;
   error?: string | null;
-  completedAt: FieldValue;
+  completedAt: Timestamp;
 }
 
 export interface LegadoTask {
@@ -616,3 +616,25 @@ export const LegadoAutomationOutputSchema = z.object({
     message: z.string(),
 });
 export type LegadoAutomationOutput = z.infer<typeof LegadoAutomationOutputSchema>;
+
+
+// --- Tipos de Estudos (Admin) ---
+
+export interface Study {
+  id: string;
+  title: string;
+  content: string; // Markdown
+  audioUrl: string;
+  thumbnailUrl: string | null;
+  authorId: string;
+  authorName: string;
+  status: 'DRAFT' | 'PUBLISHED';
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  publishedAt: Timestamp | null;
+  tags?: string[];
+  viewCount?: number;
+  reactions?: { [key: string]: string[] }; // e.g., { love: [uid1, uid2], insightful: [uid3] }
+  metaTags?: string[];
+  practicalChallenge?: string | null;
+}

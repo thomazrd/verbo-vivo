@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { LegadoAutomationInputSchema, LegadoAutomationOutputSchema, LegadoAgent, LegadoProcess, LegadoTask, AutomationResult } from '@/lib/types';
 import type { LegadoAutomationInput, LegadoAutomationOutput } from '@/lib/types';
 import { db } from '@/lib/firebase-admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 export async function executeLegadoAutomationFlow(input: LegadoAutomationInput): Promise<LegadoAutomationOutput> {
   return legadoAutomationFlow(input);
@@ -105,7 +105,7 @@ const legadoAutomationFlow = ai.defineFlow(
                     prompt: fullPrompt,
                 });
 
-                output = llmResponse.text();
+                output = llmResponse.text;
                 currentInput = output; // Output of this stage is input for the next
             } catch (err: any) {
                 console.error(`Error in stage ${stage.name}:`, err);
@@ -119,7 +119,7 @@ const legadoAutomationFlow = ai.defineFlow(
                 stageName: stage.name || 'Agente Único',
                 output,
                 error: errorResult,
-                completedAt: FieldValue.serverTimestamp(),
+                completedAt: Timestamp.now(),
             };
             
             await taskRef.update({ automationResults: FieldValue.arrayUnion(result) });
@@ -135,7 +135,7 @@ const legadoAutomationFlow = ai.defineFlow(
 
     } catch (error: any) {
         console.error("Erro ao executar automação:", error);
-        await taskRef.update({ automationStatus: 'FAILED', automationResults: FieldValue.arrayUnion({ stageId: 'SETUP', stageName: 'Setup Inicial', output: '', error: error.message, completedAt: FieldValue.serverTimestamp() }) });
+        await taskRef.update({ automationStatus: 'FAILED', automationResults: FieldValue.arrayUnion({ stageId: 'SETUP', stageName: 'Setup Inicial', output: '', error: error.message, completedAt: Timestamp.now() }) });
         return { success: false, message: error.message || "Ocorreu um erro interno." };
     }
   }

@@ -41,7 +41,7 @@ const stageSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'O nome da etapa é obrigatório.'),
   type: z.enum(['MANUAL', 'AUTOMATED']).default('MANUAL'),
-  agentIds: z.array(z.string()).or(z.string().min(10, 'O prompt direto deve ter pelo menos 10 caracteres.')).default([]),
+  agentIds: z.union([z.array(z.string()), z.string()]).default([]), // Can be array of IDs or a single prompt string
   webhookUrl: z.string().url('URL do webhook inválida.').or(z.literal('')).nullable().default(null),
   directPrompt: z.string().optional().nullable(),
 });
@@ -147,14 +147,30 @@ export function ProcessBuilder({ processId }: ProcessBuilderProps) {
   const onSubmit = async (values: ProcessFormValues) => {
     if (!user) return;
     setIsSaving(true);
+    
+    // Sanitize data before saving to Firestore
+    const sanitizedStages = values.stages.map(stage => ({
+        id: stage.id,
+        name: stage.name,
+        type: stage.type,
+        agentIds: stage.agentIds || [],
+        webhookUrl: stage.webhookUrl || null,
+        directPrompt: stage.directPrompt || null,
+    }));
+
+    const dataToSave = {
+        name: values.name,
+        stages: sanitizedStages,
+    };
+
     try {
         if (isEditing) {
             const processRef = doc(db, 'legadoProcesses', processId);
-            await updateDoc(processRef, { ...values, updatedAt: serverTimestamp() });
+            await updateDoc(processRef, { ...dataToSave, updatedAt: serverTimestamp() });
             toast({ title: 'Processo atualizado com sucesso!' });
         } else {
             await addDoc(collection(db, 'legadoProcesses'), {
-                ...values,
+                ...dataToSave,
                 creatorId: user.uid,
                 createdAt: serverTimestamp(),
             });

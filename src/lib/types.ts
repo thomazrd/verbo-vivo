@@ -520,6 +520,7 @@ export interface LegadoStage {
   type: 'MANUAL' | 'AUTOMATED';
   agentIds: string[];
   webhookUrl: string | null;
+  directPrompt?: string | null;
 }
 
 export interface LegadoProcess {

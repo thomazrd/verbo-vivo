@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -40,8 +41,9 @@ const stageSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'O nome da etapa é obrigatório.'),
   type: z.enum(['MANUAL', 'AUTOMATED']).default('MANUAL'),
-  agentIds: z.array(z.string()).default([]),
+  agentIds: z.array(z.string()).or(z.string().min(10, 'O prompt direto deve ter pelo menos 10 caracteres.')).default([]),
   webhookUrl: z.string().url('URL do webhook inválida.').or(z.literal('')).nullable().default(null),
+  directPrompt: z.string().optional().nullable(),
 });
 
 const processSchema = z.object({
@@ -138,6 +140,7 @@ export function ProcessBuilder({ processId }: ProcessBuilderProps) {
       type: 'MANUAL',
       agentIds: [],
       webhookUrl: null,
+      directPrompt: null,
     });
   };
 

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -141,6 +141,7 @@ export function CreateBoardModal({ isOpen, onClose, processes }: CreateBoardModa
                                         <Switch
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
+                                            disabled={processes.length === 0}
                                         />
                                     </FormControl>
                                 </FormItem>

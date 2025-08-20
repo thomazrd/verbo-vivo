@@ -8,8 +8,8 @@
 import { ai, getModel } from '@/ai/genkit';
 import { z } from 'zod';
 import { LegadoAgent, LegadoProcess, LegadoStage, LegadoTask, AutomationResult } from '@/lib/types';
-import { db } from '@/lib/firebase-admin'; 
-import { Timestamp } from 'firebase-admin/firestore';
+import { db } from '@/lib/firebase-admin';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 export const LegadoAutomationInputSchema = z.object({
     uid: z.string(),
@@ -42,12 +42,13 @@ const legadoAutomationFlow = ai.defineFlow(
 
     try {
         const taskDoc = await taskRef.get();
-        if (!taskDoc.exists()) throw new Error("Tarefa não encontrada.");
+        if (!taskDoc.exists) throw new Error("Tarefa não encontrada.");
         taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
 
         const boardDoc = await db.doc(`legadoBoards/${boardId}`).get();
         if (!boardDoc.exists || boardDoc.data()!.ownerId !== uid) throw new Error("Acesso ao quadro negado.");
         
+        // Limpa resultados anteriores e define como RUNNING
         await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
 
         const processId = taskData.selectedProcessId || boardDoc.data()!.processId;
@@ -93,17 +94,16 @@ const legadoAutomationFlow = ai.defineFlow(
         }
 
         let currentInput = taskData.automationInput || taskData.title;
-        let results: AutomationResult[] = taskData.automationResults || [];
 
         for (const stage of stagesToRun) {
             let stagePrompt = "";
-            if (stage.agentIds && stage.agentIds.length > 0) {
+            if (automationSource === 'agents' && stage.agentIds && stage.agentIds.length > 0) {
                 stagePrompt = agents
                     .filter(a => stage.agentIds!.includes(a.id))
                     .map(a => a.prompt)
                     .join('\\n\\n---\\n\\n');
-            } else {
-                stagePrompt = stage.directPrompt || "";
+            } else if (automationSource === 'direct' && stage.directPrompt) {
+                stagePrompt = stage.directPrompt;
             }
 
             if (!stagePrompt) continue;
@@ -124,9 +124,11 @@ const legadoAutomationFlow = ai.defineFlow(
                 error: null,
                 completedAt: Timestamp.now(),
             };
-            results.push(result);
             
-            await taskRef.update({ automationResults: results });
+            // Use arrayUnion for atomic updates to avoid race conditions
+            await taskRef.update({ 
+                automationResults: FieldValue.arrayUnion(result) 
+            });
         }
         
         await taskRef.update({ automationStatus: 'COMPLETED' });
@@ -135,19 +137,19 @@ const legadoAutomationFlow = ai.defineFlow(
     } catch (e: any) {
         console.error("Erro ao executar automação:", e);
         const errorMessage = String(e.message || 'Ocorreu um erro desconhecido durante a automação.');
+        
+        // Ensure taskRef is valid before trying to update it
         if (taskRef) {
+            const finalResult: AutomationResult = {
+                stageId: 'error',
+                stageName: 'Falha na Execução',
+                output: '',
+                error: errorMessage,
+                completedAt: Timestamp.now(),
+            };
             await taskRef.update({ 
                 automationStatus: 'FAILED',
-                automationResults: [
-                    ...(taskData?.automationResults || []),
-                    {
-                        stageId: 'error',
-                        stageName: 'Falha na Execução',
-                        output: '',
-                        error: errorMessage,
-                        completedAt: Timestamp.now(),
-                    }
-                ]
+                automationResults: FieldValue.arrayUnion(finalResult),
             });
         }
         return { success: false, message: errorMessage };

@@ -38,7 +38,7 @@ const legadoAutomationFlow = ai.defineFlow(
   async ({ uid, boardId, taskId }) => {
     
     const taskRef = db.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
-    let taskData: LegadoTask; // Declared outside to be available in catch block
+    let taskData: LegadoTask;
 
     try {
         const taskDoc = await taskRef.get();
@@ -132,22 +132,25 @@ const legadoAutomationFlow = ai.defineFlow(
         await taskRef.update({ automationStatus: 'COMPLETED' });
         return { success: true, message: 'Automação concluída com sucesso.' };
 
-    } catch (error: any) {
-        console.error("Erro ao executar automação:", error);
-        await taskRef.update({ 
-            automationStatus: 'FAILED',
-            automationResults: [
-                ...(taskData?.automationResults || []),
-                {
-                    stageId: 'error',
-                    stageName: 'Falha na Execução',
-                    output: '',
-                    error: error.message,
-                    completedAt: Timestamp.now(),
-                }
-            ]
-        });
-        return { success: false, message: error.message };
+    } catch (e: any) {
+        console.error("Erro ao executar automação:", e);
+        const errorMessage = String(e.message || 'Ocorreu um erro desconhecido durante a automação.');
+        if (taskRef) {
+            await taskRef.update({ 
+                automationStatus: 'FAILED',
+                automationResults: [
+                    ...(taskData?.automationResults || []),
+                    {
+                        stageId: 'error',
+                        stageName: 'Falha na Execução',
+                        output: '',
+                        error: errorMessage,
+                        completedAt: Timestamp.now(),
+                    }
+                ]
+            });
+        }
+        return { success: false, message: errorMessage };
     }
   }
 );

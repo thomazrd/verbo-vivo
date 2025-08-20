@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { db } from "@/lib/firebase";
-import { doc, onSnapshot, collection, query, orderBy, getDocs } from "firebase/firestore";
+import { doc, onSnapshot, collection, query, orderBy, getDocs, where } from "firebase/firestore";
 import type { LegadoBoard, LegadoProcess, LegadoAgent, LegadoTask } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

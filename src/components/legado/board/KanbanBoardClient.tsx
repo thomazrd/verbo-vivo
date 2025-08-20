@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, ArrowLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaskCard } from "./TaskCard";
+import { CreateTaskModal } from "./CreateTaskModal";
 
 function BoardSkeleton() {
     return (
@@ -45,6 +47,7 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
     const [process, setProcess] = useState<LegadoProcess | null>(null);
     const [tasks, setTasks] = useState<LegadoTask[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     useEffect(() => {
         if (!user) return;
@@ -156,10 +159,19 @@ export function KanbanBoardClient({ boardId }: { boardId: string }) {
                     ))}
                 </div>
             </main>
-             <Button className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-10">
+             <Button 
+                onClick={() => setIsCreateModalOpen(true)}
+                className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-10"
+             >
                 <Plus className="h-6 w-6" />
                 <span className="sr-only">Adicionar Nova Tarefa</span>
             </Button>
+            <CreateTaskModal 
+                isOpen={isCreateModalOpen}
+                onClose={() => setIsCreateModalOpen(false)}
+                boardId={boardId}
+                stages={stages}
+            />
         </div>
     );
 }

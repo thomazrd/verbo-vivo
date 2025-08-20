@@ -2,7 +2,6 @@
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 import {ModelReference} from 'genkit/model';
-import '@/lib/firebase-admin'; // Import for side-effect: ensures admin is initialized
 
 export const ai = genkit({
   plugins: [

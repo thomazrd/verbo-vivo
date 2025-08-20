@@ -7,9 +7,10 @@
  */
 
 import { ai, getModel } from '@/ai/genkit';
-import { adminDb } from '@/lib/firebase-admin';
+import { adminDb, ensureFirebaseAdminInitialized } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { LegadoAutomationInputSchema, LegadoAutomationOutputSchema, type LegadoAgent, type LegadoAutomationInput, type LegadoAutomationOutput, type LegadoProcess, type LegadoStage, type LegadoTask, type AutomationResult } from '@/lib/types';
+
 
 /**
  * Main server action to trigger the Legado automation flow.
@@ -29,18 +30,17 @@ const legadoAutomationFlow = ai.defineFlow(
   },
   async ({ uid, boardId, taskId }) => {
     
-    console.log(`[Legado Flow] Starting automation for taskId: ${taskId} by uid: ${uid}`);
+    ensureFirebaseAdminInitialized();
     const taskRef = adminDb.doc(`legadoBoards/${boardId}/tasks/${taskId}`);
     
     try {
-        // Step 1: Read all necessary data upfront
-        console.log('[Legado Flow] Reading task and board documents...');
+        await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
+
         const taskDoc = await taskRef.get();
         if (!taskDoc.exists) {
             throw new Error("Task not found.");
         }
         const taskData = { id: taskDoc.id, ...taskDoc.data() } as LegadoTask;
-        console.log(`[Legado Flow] Task "${taskData.title}" read. Current status: ${taskData.automationStatus}`);
       
         const boardDoc = await adminDb.doc(`legadoBoards/${boardId}`).get();
         if (!boardDoc.exists() || boardDoc.data()!.ownerId !== uid) {
@@ -51,15 +51,13 @@ const legadoAutomationFlow = ai.defineFlow(
         if (!processId) {
           throw new Error("Automation process ID not found.");
         }
-        console.log(`[Legado Flow] Reading process with ID: ${processId}`);
+        
         const processDoc = await adminDb.doc(`legadoProcesses/${processId}`).get();
         if (!processDoc.exists()) {
           throw new Error("Automation process not found.");
         }
         const process = processDoc.data() as LegadoProcess;
-        console.log(`[Legado Flow] Process "${process.name}" read.`);
 
-        // Fetch all potentially needed agents at once
         const allAgentIds = [...new Set(process.stages.flatMap(s => s.agentIds || []))];
         if (taskData.selectedAgentId) allAgentIds.push(taskData.selectedAgentId);
         let agents: LegadoAgent[] = [];
@@ -68,7 +66,6 @@ const legadoAutomationFlow = ai.defineFlow(
             agents = agentDocs.docs.map(d => ({id: d.id, ...d.data()}) as LegadoAgent);
         }
 
-        // Step 2: Determine which stages to run based on automation type
         let stagesToRun: Partial<LegadoStage>[] = [];
         
         switch (taskData.automationType) {
@@ -84,21 +81,15 @@ const legadoAutomationFlow = ai.defineFlow(
                 if (agent) stagesToRun.push({ id: 'single-agent', name: agent.name, type: 'AUTOMATED', agentIds: [agent.id] });
                 break;
         }
-        console.log(`[Legado Flow] Automation type: ${taskData.automationType}. Stages to run: ${stagesToRun.length}`);
 
         if (stagesToRun.length === 0 && taskData.automationType !== 'MANUAL') {
             await taskRef.update({ automationStatus: 'COMPLETED' });
             return { success: true, message: 'No automated steps to execute.' };
         }
 
-        // Step 3: Set status to running and clear previous results before loop
-        console.log('[Legado Flow] Updating task status to RUNNING.');
-        await taskRef.update({ automationStatus: 'RUNNING', automationResults: [] });
-
         let currentInput = taskData.automationInput || taskData.title;
 
         for (const stage of stagesToRun) {
-            console.log(`[Legado Flow] Executing stage: ${stage.name}`);
             try {
               let stagePrompt = "";
               if (stage.agentIds && stage.agentIds.length > 0) {
@@ -111,19 +102,16 @@ const legadoAutomationFlow = ai.defineFlow(
               }
     
               if (!stagePrompt) {
-                console.log(`[Legado Flow] Stage ${stage.name} skipped (no prompt).`);
                 continue;
               }
     
               const fullPrompt = `Contexto Anterior: ${currentInput}\\n\\n---\\n\\nSua Missão: ${stagePrompt}`;
               
-              console.log(`[Legado Flow] Sending prompt to AI for stage ${stage.name}.`);
               const llmResponse = await ai.generate({ model: getModel(), prompt: fullPrompt });
               
               const output = llmResponse.text;
-              console.log(`[Legado Flow] AI response received for stage ${stage.name}.`);
     
-              currentInput = output; // Critical: Output of this stage is input for the next
+              currentInput = output; 
     
               const result: AutomationResult = {
                 stageId: stage.id!,
@@ -133,13 +121,11 @@ const legadoAutomationFlow = ai.defineFlow(
                 completedAt: Timestamp.now(),
               };
               
-              console.log(`[Legado Flow] Updating task with result from stage ${stage.name}.`);
               await taskRef.update({ 
                   automationResults: FieldValue.arrayUnion(result) 
               });
     
             } catch (stageError: any) {
-                console.error(`[Legado Flow] Error in stage '${stage.name}':`, stageError);
                 const errorResult: AutomationResult = {
                     stageId: stage.id!,
                     stageName: stage.name!,
@@ -155,15 +141,11 @@ const legadoAutomationFlow = ai.defineFlow(
             }
         }
       
-        console.log('[Legado Flow] All stages completed. Updating status to COMPLETED.');
         await taskRef.update({ automationStatus: 'COMPLETED' });
         return { success: true, message: 'Automation completed successfully.' };
 
     } catch (e: any) {
         const errorMessage = String(e.message || e);
-        console.error("[Legado Flow] Fatal error in flow:", errorMessage);
-        
-        // Ensure the taskRef is defined before updating
         if (taskRef) {
             await taskRef.update({ 
                 automationStatus: 'FAILED',

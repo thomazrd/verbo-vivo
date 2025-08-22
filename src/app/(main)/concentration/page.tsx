@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
@@ -53,7 +53,7 @@ export default function ConcentrationPage() {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [sessionState, startTime]);
-
+  
   const formatTime = (milliseconds: number) => {
     const totalSeconds = Math.floor(milliseconds / 1000);
     const minutes = Math.floor(totalSeconds / 60);
@@ -62,14 +62,15 @@ export default function ConcentrationPage() {
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
   };
 
-  const handleStart = () => {
+  const handleStart = useCallback(() => {
     setStartTime(Date.now());
     setElapsedTime(0);
     setSessionState('running');
-  };
+  }, []);
 
-  const handleStop = async () => {
-    const finalTime = Date.now() - (startTime ?? Date.now());
+  const handleStop = useCallback(async () => {
+    if (!startTime) return;
+    const finalTime = Date.now() - startTime;
     setElapsedTime(finalTime);
     setLastRecord(finalTime);
     setSessionState('finished');
@@ -85,19 +86,39 @@ export default function ConcentrationPage() {
         console.error("Error saving concentration session:", error);
       }
     }
-  };
+  }, [startTime, user]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setSessionState('idle');
     setElapsedTime(0);
-  };
+  }, []);
+  
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.code === 'Space') {
+            event.preventDefault();
+            if (sessionState === 'idle') {
+                handleStart();
+            } else if (sessionState === 'running') {
+                handleStop();
+            } else if (sessionState === 'finished') {
+                handleReset();
+            }
+        }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [sessionState, handleStart, handleStop, handleReset]);
   
   return (
     <div className="container mx-auto max-w-2xl py-8 px-4 flex flex-col items-center justify-center text-center min-h-full">
       <Target className="h-12 w-12 text-primary" />
       <h1 className="text-3xl font-bold tracking-tight mt-4">Exercício de Concentração</h1>
       <p className="mt-2 text-muted-foreground max-w-md">
-        Feche os olhos, concentre-se na sua respiração e clique no botão quando sua mente se distrair.
+        Feche os olhos, concentre-se na sua respiração e pressione ESPAÇO quando sua mente se distrair.
       </p>
 
       <Card className="w-full mt-8 p-6 bg-muted/30">
@@ -121,7 +142,7 @@ export default function ConcentrationPage() {
           >
             <Button size="lg" className="h-16 px-10 text-lg" onClick={handleStart}>
               <Play className="mr-2 h-5 w-5" />
-              Iniciar
+              Iniciar (Espaço)
             </Button>
           </motion.div>
         )}
@@ -151,7 +172,7 @@ export default function ConcentrationPage() {
            >
                 <p className="text-sm text-muted-foreground">Tempo Registrado</p>
                 <p className="text-7xl font-bold font-mono tracking-tighter text-primary">{formatTime(elapsedTime)}</p>
-                <Button size="lg" className="mt-6" onClick={handleReset}>Tentar Novamente</Button>
+                <Button size="lg" className="mt-6" onClick={handleReset}>Tentar Novamente (Espaço)</Button>
            </motion.div>
         )}
       </div>

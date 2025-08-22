@@ -1,0 +1,9 @@
+
+match /concentrationSessions/{sessionId} {
+  // Permite que um usuário leia e crie apenas seus próprios registros de sessão.
+  // Garante que o userId no documento corresponda ao usuário autenticado.
+  allow read, create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+  
+  // Nega atualizações ou exclusões para manter a integridade dos registros.
+  allow update, delete: if false;
+}

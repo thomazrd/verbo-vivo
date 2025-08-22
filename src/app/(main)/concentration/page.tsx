@@ -14,7 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 
 export default function ConcentrationPage() {
   const { user } = useAuth();
-  const [sessionState, setSessionState] = useState<'idle' | 'running' | 'finished'>('idle');
+  const [sessionState, setSessionState] = useState<'idle' | 'running'>('idle');
   const [startTime, setStartTime] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [lastRecord, setLastRecord] = useState<number | null>(null);
@@ -68,29 +68,37 @@ export default function ConcentrationPage() {
     setSessionState('running');
   }, []);
 
-  const handleStop = useCallback(async () => {
-    if (!startTime) return;
-    const finalTime = Date.now() - startTime;
-    setElapsedTime(finalTime);
-    setLastRecord(finalTime);
-    setSessionState('finished');
-
-    if (user) {
+  const saveRecord = useCallback(async (time: number) => {
+     if (user) {
       try {
         await addDoc(collection(db, 'concentrationSessions'), {
           userId: user.uid,
-          duration: finalTime,
+          duration: time,
           createdAt: serverTimestamp(),
         });
       } catch (error) {
         console.error("Error saving concentration session:", error);
       }
     }
-  }, [startTime, user]);
+  }, [user]);
 
-  const handleReset = useCallback(() => {
+
+  const handleLapAndRestart = useCallback(async () => {
+    if (!startTime || sessionState !== 'running') return;
+    
+    const finalTime = Date.now() - startTime;
+    setLastRecord(finalTime);
+    await saveRecord(finalTime);
+    
+    // Restart timer immediately
+    setStartTime(Date.now());
+    setElapsedTime(0);
+  }, [startTime, sessionState, saveRecord]);
+
+  const handleStop = useCallback(() => {
     setSessionState('idle');
     setElapsedTime(0);
+    setLastRecord(null);
   }, []);
   
   useEffect(() => {
@@ -100,9 +108,7 @@ export default function ConcentrationPage() {
             if (sessionState === 'idle') {
                 handleStart();
             } else if (sessionState === 'running') {
-                handleStop();
-            } else if (sessionState === 'finished') {
-                handleReset();
+                handleLapAndRestart();
             }
         }
     };
@@ -111,14 +117,14 @@ export default function ConcentrationPage() {
     return () => {
         window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [sessionState, handleStart, handleStop, handleReset]);
+  }, [sessionState, handleStart, handleLapAndRestart]);
   
   return (
     <div className="container mx-auto max-w-2xl py-8 px-4 flex flex-col items-center justify-center text-center min-h-full">
       <Target className="h-12 w-12 text-primary" />
       <h1 className="text-3xl font-bold tracking-tight mt-4">Exercício de Concentração</h1>
       <p className="mt-2 text-muted-foreground max-w-md">
-        Feche os olhos, concentre-se na sua respiração e pressione ESPAÇO quando sua mente se distrair.
+        Feche os olhos, concentre-se na sua respiração e pressione ESPAÇO a cada vez que sua mente se distrair.
       </p>
 
       <Card className="w-full mt-8 p-6 bg-muted/30">
@@ -157,22 +163,14 @@ export default function ConcentrationPage() {
             <Button
                 variant="destructive"
                 className="w-48 h-48 rounded-full text-2xl font-bold shadow-lg transform active:scale-95 transition-transform"
-                onClick={handleStop}
+                onClick={handleLapAndRestart}
             >
-                Parar
+                Distraí
             </Button>
-           </motion.div>
-        )}
-
-         {sessionState === 'finished' && (
-           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center gap-4 text-center"
-           >
-                <p className="text-sm text-muted-foreground">Tempo Registrado</p>
-                <p className="text-7xl font-bold font-mono tracking-tighter text-primary">{formatTime(elapsedTime)}</p>
-                <Button size="lg" className="mt-6" onClick={handleReset}>Tentar Novamente (Espaço)</Button>
+            <Button variant="ghost" size="sm" onClick={handleStop} className="mt-4">
+              <Square className="mr-2 h-4 w-4"/>
+              Parar Exercício
+            </Button>
            </motion.div>
         )}
       </div>

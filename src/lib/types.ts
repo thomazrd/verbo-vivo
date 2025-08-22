@@ -1,4 +1,3 @@
-
 import type { Timestamp, FieldValue } from "firebase/firestore";
 import { z } from "zod";
 
@@ -439,6 +438,8 @@ export interface ConcentrationSession {
     id: string;
     userId: string;
     duration: number; // in milliseconds
+    mode: 'breathing' | 'countdown';
+    level: number | null; // e.g., the starting number for countdown
     createdAt: Timestamp;
 }
 
@@ -665,4 +666,61 @@ export interface Armor {
   isShared: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+}
+
+// --- Tipos de Planos de Batalha (Centro de Treinamento) ---
+export type MissionType = 'BIBLE_READING' | 'PRAYER_SANCTUARY' | 'FEELING_JOURNEY' | 'CONFESSION' | 'JOURNAL_ENTRY' | 'FAITH_CONFESSION' | 'YOUTUBE_VIDEO';
+export type MissionFeeling = 'GRATEFUL' | 'CHALLENGED' | 'PEACEFUL' | 'STRENGTHENED' | 'SKIPPED';
+
+export interface Mission {
+    id: string;
+    day: number;
+    title: string;
+    type: MissionType;
+    content: {
+        path: string; // Path to the page, e.g., '/bible'
+        completionQueryParam?: string | null; // Query param to add to URL, e.g., 'mission=true'
+        verse?: string | null; // Bible reference or YouTube URL
+        details?: any | null; // Extra details, e.g., {book, chapter, startVerse, endVerse}
+    };
+    leaderNote?: string | null;
+}
+
+export interface BattlePlan {
+  id: string;
+  title: string;
+  description: string;
+  coverImageUrl: string;
+  durationDays: number;
+  missions: Mission[];
+  creatorId: string;
+  creatorName: string;
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface UserBattlePlan {
+    id: string; // Corresponds to the BattlePlan ID
+    userId: string;
+    planId: string;
+    planTitle: string;
+    planCoverImageUrl: string;
+    planCreatorId: string;
+    startDate: Timestamp;
+    status: 'IN_PROGRESS' | 'COMPLETED';
+    progressPercentage: number;
+    consentToShareProgress: boolean;
+    completedMissionIds: string[];
+}
+
+export interface MissionLog {
+  id: string;
+  userId: string;
+  planId: string;
+  missionId: string;
+  planTitle: string;
+  missionTitle: string;
+  completedAt: Timestamp;
+  feeling: MissionFeeling;
 }

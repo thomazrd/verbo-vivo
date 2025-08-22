@@ -6,13 +6,19 @@ import { useAuth } from '@/hooks/use-auth';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Loader2, Play, Square, Timer, Target } from 'lucide-react';
+import { Loader2, Play, Square, Timer, Target, BrainCircuit } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { ConcentrationSession } from '@/lib/types';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
-export default function ConcentrationPage() {
+
+// --- Componente para o Exercício de Respiração (Original) ---
+function BreathingTimer() {
   const { user } = useAuth();
   const [sessionState, setSessionState] = useState<'idle' | 'running'>('idle');
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -21,12 +27,12 @@ export default function ConcentrationPage() {
   const [personalBest, setPersonalBest] = useState<number | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Fetch personal best record
   useEffect(() => {
     if (!user) return;
     const sessionsQuery = query(
       collection(db, 'concentrationSessions'),
       where('userId', '==', user.uid),
+      where('mode', '==', 'breathing'),
       orderBy('duration', 'desc'),
       limit(1)
     );
@@ -74,6 +80,8 @@ export default function ConcentrationPage() {
         await addDoc(collection(db, 'concentrationSessions'), {
           userId: user.uid,
           duration: time,
+          mode: 'breathing',
+          level: null,
           createdAt: serverTimestamp(),
         });
       } catch (error) {
@@ -82,7 +90,6 @@ export default function ConcentrationPage() {
     }
   }, [user]);
 
-
   const handleLapAndRestart = useCallback(async () => {
     if (!startTime || sessionState !== 'running') return;
     
@@ -90,7 +97,6 @@ export default function ConcentrationPage() {
     setLastRecord(finalTime);
     await saveRecord(finalTime);
     
-    // Restart timer immediately
     setStartTime(Date.now());
     setElapsedTime(0);
   }, [startTime, sessionState, saveRecord]);
@@ -101,32 +107,26 @@ export default function ConcentrationPage() {
     setLastRecord(null);
   }, []);
   
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-        if (event.code === 'Space') {
-            event.preventDefault();
-            if (sessionState === 'idle') {
-                handleStart();
-            } else if (sessionState === 'running') {
-                handleLapAndRestart();
-            }
-        }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-        window.removeEventListener('keydown', handleKeyDown);
-    };
+  const handleSpaceBar = useCallback((event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+          event.preventDefault();
+          if (sessionState === 'idle') {
+              handleStart();
+          } else if (sessionState === 'running') {
+              handleLapAndRestart();
+          }
+      }
   }, [sessionState, handleStart, handleLapAndRestart]);
+
+  useEffect(() => {
+    window.addEventListener('keydown', handleSpaceBar);
+    return () => {
+        window.removeEventListener('keydown', handleSpaceBar);
+    };
+  }, [handleSpaceBar]);
   
   return (
-    <div className="container mx-auto max-w-2xl py-8 px-4 flex flex-col items-center justify-center text-center min-h-full">
-      <Target className="h-12 w-12 text-primary" />
-      <h1 className="text-3xl font-bold tracking-tight mt-4">Exercício de Concentração</h1>
-      <p className="mt-2 text-muted-foreground max-w-md">
-        Feche os olhos, concentre-se na sua respiração e pressione ESPAÇO a cada vez que sua mente se distrair.
-      </p>
-
+    <div className="flex flex-col items-center justify-center text-center h-full gap-4">
       <Card className="w-full mt-8 p-6 bg-muted/30">
         <div className="grid grid-cols-2 gap-4 text-center">
             <div>
@@ -142,39 +142,202 @@ export default function ConcentrationPage() {
       
       <div className="flex-1 flex flex-col items-center justify-center w-full relative">
         {sessionState === 'idle' && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
+          <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
             <Button size="lg" className="h-16 px-10 text-lg" onClick={handleStart}>
-              <Play className="mr-2 h-5 w-5" />
-              Iniciar (Espaço)
+              <Play className="mr-2 h-5 w-5" /> Iniciar (Espaço)
             </Button>
           </motion.div>
         )}
-
         {sessionState === 'running' && (
-           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center justify-center gap-4"
-           >
+           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center gap-4">
             <p className="text-6xl font-bold font-mono tracking-tighter text-foreground">{formatTime(elapsedTime)}</p>
-            <Button
-                variant="destructive"
-                className="w-48 h-48 rounded-full text-2xl font-bold shadow-lg transform active:scale-95 transition-transform"
-                onClick={handleLapAndRestart}
-            >
+            <Button variant="destructive" className="w-48 h-48 rounded-full text-2xl font-bold shadow-lg transform active:scale-95 transition-transform" onClick={handleLapAndRestart}>
                 Distraí
             </Button>
             <Button variant="ghost" size="sm" onClick={handleStop} className="mt-4">
-              <Square className="mr-2 h-4 w-4"/>
-              Parar Exercício
+              <Square className="mr-2 h-4 w-4"/> Parar Exercício
             </Button>
            </motion.div>
         )}
       </div>
+    </div>
+  );
+}
 
+// --- Componente para o Novo Exercício de Contagem Regressiva ---
+function CountdownChallenge() {
+    const { user } = useAuth();
+    const [gameState, setGameState] = useState<'setup' | 'counting' | 'challenge' | 'gameOver'>('setup');
+    const [startValue, setStartValue] = useState(1000);
+    const [currentCountdown, setCurrentCountdown] = useState(0);
+    const [lastCorrectTime, setLastCorrectTime] = useState(0);
+    const [totalTime, setTotalTime] = useState(0);
+
+    const [challengeNumber, setChallengeNumber] = useState(0);
+    const [challengeOptions, setChallengeOptions] = useState<number[]>([]);
+
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
+    const countdownRef = useRef<NodeJS.Timeout | null>(null);
+
+    const generateChallenge = useCallback(() => {
+        setGameState('challenge');
+        clearInterval(timerRef.current!);
+        clearInterval(countdownRef.current!);
+
+        const correctNumber = currentCountdown;
+        setChallengeNumber(correctNumber);
+
+        const options = new Set<number>([correctNumber]);
+        while (options.size < 5) {
+            const offset = Math.floor(Math.random() * 21) - 10; // -10 to +10
+            if (offset !== 0) {
+                options.add(correctNumber + offset);
+            }
+        }
+        setChallengeOptions(Array.from(options).sort(() => Math.random() - 0.5));
+    }, [currentCountdown]);
+
+    const startGame = () => {
+        setCurrentCountdown(startValue);
+        setTotalTime(0);
+        setLastCorrectTime(0);
+        setGameState('counting');
+
+        timerRef.current = setInterval(() => setTotalTime(t => t + 1000), 1000);
+
+        const runCountdown = () => {
+            countdownRef.current = setTimeout(() => {
+                setCurrentCountdown(c => c - 1);
+                
+                // Lógica para apresentar o desafio aleatoriamente
+                if (Math.random() < 0.1) { // 10% de chance por segundo
+                    generateChallenge();
+                } else {
+                    runCountdown();
+                }
+            }, 1000);
+        };
+        runCountdown();
+    };
+
+    const handleChallengeAnswer = (selectedNumber: number) => {
+        if (selectedNumber === challengeNumber) {
+            // Correct
+            setLastCorrectTime(totalTime);
+            setGameState('counting');
+            timerRef.current = setInterval(() => setTotalTime(t => t + 1000), 1000);
+            
+            const runCountdown = () => {
+                countdownRef.current = setTimeout(() => {
+                    setCurrentCountdown(c => c - 1);
+                    if (Math.random() < 0.1) {
+                         generateChallenge();
+                    } else {
+                        runCountdown();
+                    }
+                }, 1000);
+            };
+            runCountdown();
+
+        } else {
+            // Incorrect
+            setGameState('gameOver');
+             if (user) {
+                addDoc(collection(db, 'concentrationSessions'), {
+                    userId: user.uid,
+                    duration: lastCorrectTime,
+                    mode: 'countdown',
+                    level: startValue,
+                    createdAt: serverTimestamp(),
+                }).catch(console.error);
+            }
+        }
+    };
+    
+    const resetGame = () => {
+        setGameState('setup');
+        clearInterval(timerRef.current!);
+        clearInterval(countdownRef.current!);
+    }
+
+    if (gameState === 'setup') {
+        return (
+            <div className="flex flex-col items-center justify-center h-full gap-4">
+                 <Label htmlFor="start-value">Número inicial da contagem</Label>
+                 <Input 
+                    id="start-value" 
+                    type="number"
+                    value={startValue}
+                    onChange={e => setStartValue(parseInt(e.target.value, 10))}
+                    className="w-48 text-center"
+                 />
+                 <Button onClick={startGame}>Iniciar Desafio</Button>
+            </div>
+        );
+    }
+    
+    if (gameState === 'counting') {
+        return (
+             <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
+                <p className="text-muted-foreground">Ouvindo os bipes... mantenha a contagem.</p>
+                <div className="text-6xl font-bold font-mono tracking-tighter text-foreground">{Math.floor(totalTime/1000)}s</div>
+                <p className="text-lg text-primary font-semibold animate-pulse">Concentrando...</p>
+             </div>
+        )
+    }
+
+    if (gameState === 'challenge') {
+        return (
+             <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
+                 <h2 className="text-2xl font-bold">Qual é o número?</h2>
+                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
+                    {challengeOptions.map(option => (
+                        <Button key={option} variant="outline" className="h-20 text-2xl" onClick={() => handleChallengeAnswer(option)}>
+                            {option}
+                        </Button>
+                    ))}
+                 </div>
+             </div>
+        )
+    }
+
+    if (gameState === 'gameOver') {
+        return (
+            <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
+                <h2 className="text-2xl font-bold text-destructive">Fim de Jogo</h2>
+                <p className="text-muted-foreground">O número correto era {challengeNumber}.</p>
+                <p className="text-lg">Seu tempo de concentração foi de <strong className="text-primary">{Math.floor(lastCorrectTime/1000)} segundos</strong>.</p>
+                <Button onClick={resetGame}>Tentar Novamente</Button>
+            </div>
+        )
+    }
+
+    return null;
+}
+
+
+export default function ConcentrationPage() {
+  return (
+    <div className="container mx-auto max-w-4xl py-8 px-4 flex flex-col h-full">
+      <div className="text-center">
+        <h1 className="text-3xl font-bold tracking-tight">Treinamento de Concentração</h1>
+        <p className="mt-2 text-muted-foreground max-w-md mx-auto">
+          Exercite sua mente e fortaleça sua capacidade de focar no que realmente importa.
+        </p>
+      </div>
+
+      <Tabs defaultValue="breathing" className="mt-8 flex-1 flex flex-col">
+        <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="breathing" className="gap-2"><Timer className="h-4 w-4"/> Cronômetro de Respiração</TabsTrigger>
+            <TabsTrigger value="countdown" className="gap-2"><BrainCircuit className="h-4 w-4"/> Desafio de Contagem</TabsTrigger>
+        </TabsList>
+        <TabsContent value="breathing" className="flex-1 flex flex-col">
+          <BreathingTimer />
+        </TabsContent>
+        <TabsContent value="countdown" className="flex-1 flex flex-col">
+          <CountdownChallenge />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

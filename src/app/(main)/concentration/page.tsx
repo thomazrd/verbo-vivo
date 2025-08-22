@@ -175,14 +175,43 @@ function CountdownChallenge() {
 
     const [challengeNumber, setChallengeNumber] = useState(0);
     const [challengeOptions, setChallengeOptions] = useState<number[]>([]);
+    const [showChallengeOptions, setShowChallengeOptions] = useState(false);
 
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const countdownRef = useRef<NodeJS.Timeout | null>(null);
+    const audioContextRef = useRef<AudioContext | null>(null);
+
+    // Initialize AudioContext after user interaction
+    useEffect(() => {
+        const initAudio = () => {
+            if (!audioContextRef.current) {
+                audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+            }
+        };
+        window.addEventListener('click', initAudio, { once: true });
+        return () => window.removeEventListener('click', initAudio);
+    }, []);
+
+    const playBeep = (freq = 440, duration = 100) => {
+        if (!audioContextRef.current) return;
+        const oscillator = audioContextRef.current.createOscillator();
+        const gainNode = audioContextRef.current.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContextRef.current.destination);
+        oscillator.frequency.value = freq;
+        gainNode.gain.setValueAtTime(0, audioContextRef.current.currentTime);
+        gainNode.gain.linearRampToValueAtTime(1, audioContextRef.current.currentTime + 0.01);
+        oscillator.start(audioContextRef.current.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContextRef.current.currentTime + duration/1000);
+        oscillator.stop(audioContextRef.current.currentTime + duration/1000);
+    };
+
 
     const generateChallenge = useCallback(() => {
         setGameState('challenge');
+        setShowChallengeOptions(false); // Hide options initially
         clearInterval(timerRef.current!);
-        clearInterval(countdownRef.current!);
+        clearTimeout(countdownRef.current!);
 
         const correctNumber = currentCountdown;
         setChallengeNumber(correctNumber);
@@ -195,6 +224,13 @@ function CountdownChallenge() {
             }
         }
         setChallengeOptions(Array.from(options).sort(() => Math.random() - 0.5));
+        
+        // Wait before showing the options
+        setTimeout(() => {
+            setShowChallengeOptions(true);
+            playBeep(880, 150); // Play a different beep for the challenge
+        }, 2000); // 2-second delay
+
     }, [currentCountdown]);
 
     const startGame = () => {
@@ -208,9 +244,9 @@ function CountdownChallenge() {
         const runCountdown = () => {
             countdownRef.current = setTimeout(() => {
                 setCurrentCountdown(c => c - 1);
+                playBeep(); // Play beep every second
                 
-                // Lógica para apresentar o desafio aleatoriamente
-                if (Math.random() < 0.1) { // 10% de chance por segundo
+                if (Math.random() < 0.1) { 
                     generateChallenge();
                 } else {
                     runCountdown();
@@ -222,7 +258,6 @@ function CountdownChallenge() {
 
     const handleChallengeAnswer = (selectedNumber: number) => {
         if (selectedNumber === challengeNumber) {
-            // Correct
             setLastCorrectTime(totalTime);
             setGameState('counting');
             timerRef.current = setInterval(() => setTotalTime(t => t + 1000), 1000);
@@ -230,6 +265,7 @@ function CountdownChallenge() {
             const runCountdown = () => {
                 countdownRef.current = setTimeout(() => {
                     setCurrentCountdown(c => c - 1);
+                    playBeep();
                     if (Math.random() < 0.1) {
                          generateChallenge();
                     } else {
@@ -238,9 +274,7 @@ function CountdownChallenge() {
                 }, 1000);
             };
             runCountdown();
-
         } else {
-            // Incorrect
             setGameState('gameOver');
              if (user) {
                 addDoc(collection(db, 'concentrationSessions'), {
@@ -256,8 +290,8 @@ function CountdownChallenge() {
     
     const resetGame = () => {
         setGameState('setup');
-        clearInterval(timerRef.current!);
-        clearInterval(countdownRef.current!);
+        if(timerRef.current) clearInterval(timerRef.current);
+        if(countdownRef.current) clearTimeout(countdownRef.current);
     }
 
     if (gameState === 'setup') {
@@ -279,9 +313,8 @@ function CountdownChallenge() {
     if (gameState === 'counting') {
         return (
              <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
-                <p className="text-muted-foreground">Ouvindo os bipes... mantenha a contagem.</p>
-                <div className="text-6xl font-bold font-mono tracking-tighter text-foreground">{Math.floor(totalTime/1000)}s</div>
-                <p className="text-lg text-primary font-semibold animate-pulse">Concentrando...</p>
+                <p className="text-lg text-muted-foreground">Ouvindo os bipes... mantenha a contagem.</p>
+                <p className="text-xl text-primary font-semibold animate-pulse">Concentrando...</p>
              </div>
         )
     }
@@ -289,14 +322,36 @@ function CountdownChallenge() {
     if (gameState === 'challenge') {
         return (
              <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
-                 <h2 className="text-2xl font-bold">Qual é o número?</h2>
-                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
-                    {challengeOptions.map(option => (
-                        <Button key={option} variant="outline" className="h-20 text-2xl" onClick={() => handleChallengeAnswer(option)}>
-                            {option}
-                        </Button>
-                    ))}
-                 </div>
+                 <AnimatePresence mode="wait">
+                 {!showChallengeOptions ? (
+                    <motion.div
+                        key="waiting"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="flex flex-col items-center gap-2"
+                    >
+                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                         <h2 className="text-2xl font-bold">Qual é o número?</h2>
+                         <p className="text-muted-foreground">Prepare-se...</p>
+                    </motion.div>
+                 ) : (
+                    <motion.div
+                        key="options"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="w-full"
+                    >
+                        <h2 className="text-2xl font-bold mb-6">Qual é o número?</h2>
+                        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
+                            {challengeOptions.map(option => (
+                                <Button key={option} variant="outline" className="h-20 text-2xl" onClick={() => handleChallengeAnswer(option)}>
+                                    {option}
+                                </Button>
+                            ))}
+                        </div>
+                    </motion.div>
+                 )}
+                </AnimatePresence>
              </div>
         )
     }

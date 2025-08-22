@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Loader2, Play, Square, Timer, Target, BrainCircuit } from 'lucide-react';
+import { Loader2, Play, Square, Timer, Target, BrainCircuit, ArrowUp, ArrowDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { ConcentrationSession } from '@/lib/types';
@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 
 // --- Componente para o Exercício de Respiração (Original) ---
@@ -169,6 +170,7 @@ function CountdownChallenge() {
     const { user } = useAuth();
     const [gameState, setGameState] = useState<'setup' | 'counting' | 'challenge' | 'gameOver'>('setup');
     const [startValue, setStartValue] = useState(1000);
+    const [countdownMode, setCountdownMode] = useState<'desc' | 'asc'>('desc');
     const [currentCountdown, setCurrentCountdown] = useState(0);
     const [lastCorrectTime, setLastCorrectTime] = useState(0);
     const [totalTime, setTotalTime] = useState(0);
@@ -215,15 +217,16 @@ function CountdownChallenge() {
 
         const correctNumber = currentCountdown;
         setChallengeNumber(correctNumber);
-
-        const options = new Set<number>([correctNumber]);
-        while (options.size < 5) {
-            const offset = Math.floor(Math.random() * 21) - 10; // -10 to +10
-            if (offset !== 0) {
-                options.add(correctNumber + offset);
-            }
-        }
-        setChallengeOptions(Array.from(options).sort(() => Math.random() - 0.5));
+        
+        // Gera uma lista sequencial e embaralha para garantir que os números sejam próximos
+        const optionSet = new Set<number>();
+        optionSet.add(correctNumber);
+        optionSet.add(correctNumber - 2);
+        optionSet.add(correctNumber - 1);
+        optionSet.add(correctNumber + 1);
+        optionSet.add(correctNumber + 2);
+        
+        setChallengeOptions(Array.from(optionSet).sort(() => Math.random() - 0.5));
         
         // Wait before showing the options
         setTimeout(() => {
@@ -243,7 +246,11 @@ function CountdownChallenge() {
 
         const runCountdown = () => {
             countdownRef.current = setTimeout(() => {
-                setCurrentCountdown(c => c - 1);
+                if (countdownMode === 'desc') {
+                    setCurrentCountdown(c => c - 1);
+                } else {
+                    setCurrentCountdown(c => c + 1);
+                }
                 playBeep(); // Play beep every second
                 
                 if (Math.random() < 0.1) { 
@@ -264,7 +271,11 @@ function CountdownChallenge() {
             
             const runCountdown = () => {
                 countdownRef.current = setTimeout(() => {
-                    setCurrentCountdown(c => c - 1);
+                    if (countdownMode === 'desc') {
+                        setCurrentCountdown(c => c - 1);
+                    } else {
+                        setCurrentCountdown(c => c + 1);
+                    }
                     playBeep();
                     if (Math.random() < 0.1) {
                          generateChallenge();
@@ -297,7 +308,7 @@ function CountdownChallenge() {
     if (gameState === 'setup') {
         return (
             <div className="flex flex-col items-center justify-center h-full gap-4">
-                 <Label htmlFor="start-value">Número inicial da contagem</Label>
+                 <Label htmlFor="start-value">Número inicial</Label>
                  <Input 
                     id="start-value" 
                     type="number"
@@ -305,6 +316,21 @@ function CountdownChallenge() {
                     onChange={e => setStartValue(parseInt(e.target.value, 10))}
                     className="w-48 text-center"
                  />
+                 <ToggleGroup 
+                    type="single" 
+                    defaultValue={countdownMode}
+                    onValueChange={(value: 'desc' | 'asc') => value && setCountdownMode(value)}
+                    className="my-2"
+                >
+                    <ToggleGroupItem value="desc" aria-label="Contagem regressiva">
+                        <ArrowDown className="h-4 w-4 mr-2"/>
+                        Regressiva
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="asc" aria-label="Contagem progressiva">
+                        <ArrowUp className="h-4 w-4 mr-2"/>
+                        Progressiva
+                    </ToggleGroupItem>
+                 </ToggleGroup>
                  <Button onClick={startGame}>Iniciar Desafio</Button>
             </div>
         );

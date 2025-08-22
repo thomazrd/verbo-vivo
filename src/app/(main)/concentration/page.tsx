@@ -239,18 +239,17 @@ function CountdownChallenge() {
 
     const runCountdown = useCallback(() => {
         countdownRef.current = setTimeout(() => {
-            // First, decide if a challenge happens at the *current* number
-            if (Math.random() < 0.15) { // Increased probability for more frequent challenges
+            if (countdownMode === 'desc') {
+                setCurrentCountdown(c => c - 1);
+            } else {
+                setCurrentCountdown(c => c + 1);
+            }
+            playBeep(); // Play beep every second
+
+            if (Math.random() < 0.15) { 
                 generateChallenge();
             } else {
-                // If no challenge, then update the number for the *next* second
-                if (countdownMode === 'desc') {
-                    setCurrentCountdown(c => c - 1);
-                } else {
-                    setCurrentCountdown(c => c + 1);
-                }
-                playBeep(); // Play beep every second
-                runCountdown(); // Schedule the next check
+                runCountdown(); 
             }
         }, 1000);
     }, [countdownMode, generateChallenge]);
@@ -408,3 +407,4 @@ export default function ConcentrationPage() {
     </div>
   );
 }
+

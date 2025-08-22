@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -212,8 +213,8 @@ function CountdownChallenge() {
     const generateChallenge = useCallback(() => {
         setGameState('challenge');
         setShowChallengeOptions(false); // Hide options initially
-        clearInterval(timerRef.current!);
-        clearTimeout(countdownRef.current!);
+        if(timerRef.current) clearInterval(timerRef.current);
+        if(countdownRef.current) clearTimeout(countdownRef.current);
 
         const correctNumber = currentCountdown;
         setChallengeNumber(correctNumber);
@@ -236,6 +237,24 @@ function CountdownChallenge() {
 
     }, [currentCountdown]);
 
+    const runCountdown = useCallback(() => {
+        countdownRef.current = setTimeout(() => {
+            // First, decide if a challenge happens at the *current* number
+            if (Math.random() < 0.15) { // Increased probability for more frequent challenges
+                generateChallenge();
+            } else {
+                // If no challenge, then update the number for the *next* second
+                if (countdownMode === 'desc') {
+                    setCurrentCountdown(c => c - 1);
+                } else {
+                    setCurrentCountdown(c => c + 1);
+                }
+                playBeep(); // Play beep every second
+                runCountdown(); // Schedule the next check
+            }
+        }, 1000);
+    }, [countdownMode, generateChallenge]);
+
     const startGame = () => {
         setCurrentCountdown(startValue);
         setTotalTime(0);
@@ -243,23 +262,6 @@ function CountdownChallenge() {
         setGameState('counting');
 
         timerRef.current = setInterval(() => setTotalTime(t => t + 1000), 1000);
-
-        const runCountdown = () => {
-            countdownRef.current = setTimeout(() => {
-                if (countdownMode === 'desc') {
-                    setCurrentCountdown(c => c - 1);
-                } else {
-                    setCurrentCountdown(c => c + 1);
-                }
-                playBeep(); // Play beep every second
-                
-                if (Math.random() < 0.1) { 
-                    generateChallenge();
-                } else {
-                    runCountdown();
-                }
-            }, 1000);
-        };
         runCountdown();
     };
 
@@ -268,22 +270,6 @@ function CountdownChallenge() {
             setLastCorrectTime(totalTime);
             setGameState('counting');
             timerRef.current = setInterval(() => setTotalTime(t => t + 1000), 1000);
-            
-            const runCountdown = () => {
-                countdownRef.current = setTimeout(() => {
-                    if (countdownMode === 'desc') {
-                        setCurrentCountdown(c => c - 1);
-                    } else {
-                        setCurrentCountdown(c => c + 1);
-                    }
-                    playBeep();
-                    if (Math.random() < 0.1) {
-                         generateChallenge();
-                    } else {
-                        runCountdown();
-                    }
-                }, 1000);
-            };
             runCountdown();
         } else {
             setGameState('gameOver');

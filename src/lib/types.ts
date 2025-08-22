@@ -1,5 +1,4 @@
 
-
 import type { Timestamp, FieldValue } from "firebase/firestore";
 import { z } from "zod";
 
@@ -434,6 +433,13 @@ export interface LegadoTask {
   selectedProcessId?: string | null;
   selectedStepId?: string | null;
   selectedAgentId?: string | null;
+}
+
+export interface ConcentrationSession {
+    id: string;
+    userId: string;
+    duration: number; // in milliseconds
+    createdAt: Timestamp;
 }
 
 

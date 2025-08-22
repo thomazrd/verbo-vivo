@@ -21,6 +21,7 @@ import {
   LayoutTemplate,
   BookCopy,
   Bot,
+  Target,
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
@@ -38,6 +39,7 @@ export const mainNavItems = (t: TFunction) => [
 export const secondaryNavItems = (t: TFunction) => [
     { href: "/bible", label: t('nav_bible_reader'), icon: BookMarked },
     { href: "/chat", label: t('nav_chat'), icon: MessageSquare },
+    { href: "/concentration", label: "Concentração", icon: Target },
     { href: "/journal", label: t('nav_journal'), icon: NotebookText },
     { href: "/prayer-sanctuary", label: t('nav_sanctuary'), icon: MicVocal },
     { href: "/prayer-circles", label: t('nav_prayer_circles'), icon: HeartHandshake },

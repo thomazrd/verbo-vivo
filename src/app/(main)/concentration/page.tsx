@@ -219,13 +219,13 @@ function CountdownChallenge() {
         const correctNumber = currentCountdown;
         setChallengeNumber(correctNumber);
         
-        // Gera uma lista sequencial e embaralha para garantir que os números sejam próximos
         const optionSet = new Set<number>();
+        const directionMultiplier = countdownMode === 'asc' ? 1 : -1;
         optionSet.add(correctNumber);
-        optionSet.add(correctNumber - 2);
-        optionSet.add(correctNumber - 1);
-        optionSet.add(correctNumber + 1);
-        optionSet.add(correctNumber + 2);
+        optionSet.add(correctNumber + (1 * directionMultiplier));
+        optionSet.add(correctNumber + (2 * directionMultiplier));
+        optionSet.add(correctNumber - (1 * directionMultiplier));
+        optionSet.add(correctNumber - (2 * directionMultiplier));
         
         setChallengeOptions(Array.from(optionSet).sort(() => Math.random() - 0.5));
         
@@ -235,7 +235,7 @@ function CountdownChallenge() {
             playBeep(880, 150); // Play a different beep for the challenge
         }, 2000); // 2-second delay
 
-    }, [currentCountdown]);
+    }, [currentCountdown, countdownMode]);
 
     const runCountdown = useCallback(() => {
         countdownRef.current = setTimeout(() => {

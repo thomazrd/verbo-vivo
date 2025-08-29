@@ -16,4 +16,5 @@ import '@/ai/flows/battle-plan-generation-flow';
 import '@/ai/flows/bible-narration-flow';
 import '@/ai/flows/agent-prompt-generation-flow';
 import '@/ai/flows/legado-automation-flow';
+import '@/ai/flows/news-analyzer-flow';
     

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -11,8 +12,15 @@ interface OutOfCreditsModalProps {
 }
 
 export function OutOfCreditsModal({ isOpen, onClose }: OutOfCreditsModalProps) {
+  
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      onClose();
+    }
+  };
+  
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-center items-center">
           <BrainCircuit className="h-12 w-12 text-primary mb-4" />

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { VerseCard } from '@/components/chat/VerseCard';
 import { motion } from 'framer-motion';
 import { useAiCreditManager } from '@/hooks/use-ai-credit-manager';
+import { OutOfCreditsModal } from '../common/OutOfCreditsModal';
 
 interface BibleResponseStepProps {
   emotion: EmotionOption;
@@ -22,7 +23,7 @@ interface BibleResponseStepProps {
 
 export function BibleResponseStep({ emotion, reportText, onResponseReady, language, bibleVersion }: BibleResponseStepProps) {
   const { userProfile } = useAuth();
-  const { withCreditCheck, CreditModal } = useAiCreditManager();
+  const { withCreditCheck, isCreditModalOpen, closeCreditModal } = useAiCreditManager();
   const [response, setResponse] = useState<ProcessFeelingReportOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,7 +57,7 @@ export function BibleResponseStep({ emotion, reportText, onResponseReady, langua
   if (error) {
     return (
         <>
-            <CreditModal />
+            <OutOfCreditsModal isOpen={isCreditModalOpen} onClose={closeCreditModal} />
             <div className="text-center text-destructive">
                 <p>{error}</p>
             </div>

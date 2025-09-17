@@ -23,6 +23,7 @@ import { Sheet, SheetTrigger, SheetContent } from '../ui/sheet';
 import { BookSelector } from './BookSelector';
 import { ChapterGrid } from './ChapterGrid';
 import { useAiCreditManager } from '@/hooks/use-ai-credit-manager';
+import { OutOfCreditsModal } from '@/components/common/OutOfCreditsModal';
 
 interface VerseDisplayProps {
   version: BibleVersion;
@@ -65,7 +66,7 @@ export function VerseDisplay({
   const { isFocusMode } = useFocusMode();
   const { width } = useWindowSize();
   const isDesktop = width >= 768;
-  const { withCreditCheck, CreditModal } = useAiCreditManager();
+  const { withCreditCheck, isCreditModalOpen, closeCreditModal } = useAiCreditManager();
 
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -224,7 +225,7 @@ export function VerseDisplay({
 
   return (
     <>
-    <CreditModal />
+    <OutOfCreditsModal isOpen={isCreditModalOpen} onClose={closeCreditModal} />
     <div className={cn("p-4 sm:p-6 md:p-8", isFocusMode && "bg-[#fdfdf5]")}>
         <header className="mb-8">
             <div className="flex items-center justify-between gap-4">

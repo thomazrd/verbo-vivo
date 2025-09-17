@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -13,6 +12,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { ExplanationCard } from './ExplanationCard';
 import { useAiCreditManager } from '@/hooks/use-ai-credit-manager';
+import { OutOfCreditsModal } from '../common/OutOfCreditsModal';
 
 interface SelectionPopoverProps {
   children: React.ReactNode;
@@ -23,7 +23,7 @@ export function SelectionPopover({ children, containerRef }: SelectionPopoverPro
   const { userProfile } = useAuth();
   const { toast } = useToast();
   const { i18n } = useTranslation();
-  const { withCreditCheck, CreditModal } = useAiCreditManager();
+  const { withCreditCheck, isCreditModalOpen, closeCreditModal } = useAiCreditManager();
 
   const [isOpen, setIsOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -159,7 +159,7 @@ export function SelectionPopover({ children, containerRef }: SelectionPopoverPro
 
   return (
     <>
-      <CreditModal />
+      <OutOfCreditsModal isOpen={isCreditModalOpen} onClose={closeCreditModal} />
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverAnchor style={{ top: position.top, left: position.left, position: 'absolute' }} />
         {children}

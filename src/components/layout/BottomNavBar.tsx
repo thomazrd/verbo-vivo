@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookMarked, Swords, Home } from "lucide-react";
+import { BookMarked, Swords, Home, NotebookText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
@@ -14,11 +15,12 @@ export function BottomNavBar() {
     { href: "/home", label: t('nav_home'), icon: Home },
     { href: "/battle-plans", label: t('nav_training'), icon: Swords },
     { href: "/bible", label: t('nav_bible_reader'), icon: BookMarked },
+    { href: "/journal", label: t('nav_journal'), icon: NotebookText },
   ];
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-background border-t z-40">
-      <nav className="grid h-full grid-cols-3 items-center">
+      <nav className="grid h-full grid-cols-4 items-center">
         {navItems.map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (

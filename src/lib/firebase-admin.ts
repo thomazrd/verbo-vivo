@@ -32,5 +32,15 @@ export function ensureFirebaseAdminInitialized() {
 ensureFirebaseAdminInitialized();
 
 // Exporte os serviços que você vai usar.
-export const adminDb = admin.firestore();
-export const adminAuth = admin.auth();
+const adminDb = admin.firestore();
+const adminAuth = admin.auth();
+
+// Named export for getFirestore
+export function getAdminDb() {
+    return adminDb;
+}
+
+// Named export for getAuth
+export function getAdminAuth() {
+    return adminAuth;
+}

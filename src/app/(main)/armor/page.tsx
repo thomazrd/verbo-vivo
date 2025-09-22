@@ -217,14 +217,21 @@ export default function MyArmorPage() {
 
   return (
     <div className="container mx-auto max-w-4xl py-8 px-4 h-full">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Meu Arsenal</h1>
-          <p className="mt-1 text-muted-foreground">
-            Suas armaduras espirituais para as batalhas da vida.
-          </p>
-        </div>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight">Meu Arsenal</h1>
+        <p className="mt-1 text-muted-foreground">
+          Suas armaduras espirituais para as batalhas da vida.
+        </p>
       </div>
+
+      <blockquote className="mb-8 border-l-4 border-primary pl-4 py-2 bg-muted/50 rounded-r-lg">
+        <p className="font-serif text-lg italic text-foreground/80">
+          "Portanto, tomai toda a armadura de Deus, para que possais resistir no dia mau e, havendo feito tudo, ficar firmes."
+        </p>
+        <footer className="mt-2 text-right font-semibold text-primary not-italic">
+          — Efésios 6:13
+        </footer>
+      </blockquote>
 
        <Tabs defaultValue="my-armors" onValueChange={handleTabChange}>
         <TabsList className="grid w-full grid-cols-2">

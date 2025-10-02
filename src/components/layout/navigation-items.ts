@@ -1,4 +1,3 @@
-
 import {
   BookMarked,
   GraduationCap,
@@ -24,11 +23,13 @@ import {
   Target,
   Network,
   Presentation,
+  CalendarPlus,
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
 export const mainNavItems = (t: TFunction) => [
   { href: "/home", label: t('nav_home'), icon: Home },
+  { href: "/events", label: "Eventos", icon: CalendarPlus },
   { href: "/legado/dashboard", label: "Quadros", icon: LayoutTemplate },
   { href: "/network-graph", label: 'Pesquisa de Rede', icon: Network },
   { href: "/community", label: t('nav_community'), icon: Users },

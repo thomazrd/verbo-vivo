@@ -1,4 +1,5 @@
 
+
 import type { Timestamp, FieldValue } from "firebase/firestore";
 import { z } from "zod";
 
@@ -17,6 +18,21 @@ export interface Message {
   hasPlanButton?: boolean;
   topic?: string;
   history?: { role: string, parts: { text: string }[] }[]; // Adicionado para o histórico
+}
+
+export interface Event {
+  id: string;
+  title: string;
+  description: string;
+  date: Timestamp;
+  location: string;
+  price: number;
+  slots: number;
+  creatorId: string;
+  creatorName: string;
+  creatorPhotoURL: string | null;
+  attendees?: string[];
+  createdAt: Timestamp;
 }
 
 export interface Pitch {
@@ -748,4 +764,25 @@ export interface MissionLog {
   feeling: MissionFeeling;
 }
 
+export interface BibleBook {
+  abbrev: { pt: string; en: string };
+  author: string;
+  chapters: number;
+  group: string;
+  name: string;
+  testament: string;
+  id?: string;
+}
+
+export interface BibleChapter {
+    book: BibleBook;
+    chapter: {
+        number: number;
+        verses: number;
+    };
+    verses: {
+        number: number;
+        text: string;
+    }[];
+}
   

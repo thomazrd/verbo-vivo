@@ -4,9 +4,12 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, ShieldCheck, ArrowRight, Banknote, ScanLine, Handshake, Truck } from 'lucide-react';
+import { Copy, ShieldCheck, ArrowRight, Banknote, ScanLine, Handshake, Truck, BadgeCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+
 
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat('pt-BR', {
@@ -60,8 +63,8 @@ export default function CheckoutPage() {
             </header>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                {/* Coluna do Item */}
-                <div className="space-y-4">
+                {/* Coluna do Item e Vendedor */}
+                <div className="space-y-6">
                     <Card className="overflow-hidden">
                          <div className="relative w-full aspect-video bg-muted">
                             <Image 
@@ -81,6 +84,25 @@ export default function CheckoutPage() {
                                 {formatCurrency(4500000)}
                             </div>
                          </CardFooter>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                           <CardTitle>Informações do Vendedor</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex items-center gap-4">
+                            <Avatar className="h-16 w-16 border">
+                                <AvatarImage src="https://placehold.co/100x100/34D399/FFFFFF/png?text=JD" />
+                                <AvatarFallback>JD</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                                <p className="font-bold text-lg">John Doe</p>
+                                <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200 mt-1">
+                                    <BadgeCheck className="mr-1 h-4 w-4"/>
+                                    Vendedor Verificado
+                                </Badge>
+                            </div>
+                        </CardContent>
                     </Card>
                 </div>
 

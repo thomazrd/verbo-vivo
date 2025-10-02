@@ -59,6 +59,7 @@ const mockNetwork: Record<string, Node> = {
 
 
 const findPath = (startId: string, endId: string, network: Record<string, Node>): Node[] | null => {
+    if (!network[startId] || !network[endId]) return null;
     if (startId === endId) return [network[startId]];
     
     let queue: { id: string, path: Node[] }[] = [{ id: startId, path: [network[startId]] }];
@@ -83,13 +84,13 @@ const findPath = (startId: string, endId: string, network: Record<string, Node>)
 
 function PathNode({ node, isFirst, isLast }: { node: Node, isFirst?: boolean, isLast?: boolean }) {
   return (
-    <Card className="w-full sm:w-48 text-center shrink-0 border-primary/20 hover:shadow-primary/10 hover:shadow-lg transition-shadow">
+    <Card className="w-full sm:w-56 text-center shrink-0 bg-card/60 backdrop-blur-sm border-primary/20 hover:shadow-primary/10 hover:shadow-lg transition-shadow">
       <CardContent className="p-4">
-        <Avatar className="w-20 h-20 border-4 border-background ring-2 ring-primary mx-auto">
+        <Avatar className="w-24 h-24 border-4 border-background ring-2 ring-primary mx-auto">
             <AvatarImage src={node.avatar} alt={node.name} />
-            <AvatarFallback className="text-xl">{node.name.charAt(0)}</AvatarFallback>
+            <AvatarFallback className="text-2xl font-bold">{node.name.charAt(0)}</AvatarFallback>
         </Avatar>
-        <p className="font-bold mt-3 text-base text-foreground truncate">{node.name}</p>
+        <p className="font-bold mt-3 text-lg text-foreground truncate">{node.name}</p>
         <p className="text-sm text-muted-foreground truncate">{node.title}</p>
          {isFirst && <Badge variant="secondary" className="mt-2">Você</Badge>}
          {isLast && <Badge variant="default" className="mt-2">Alvo</Badge>}
@@ -102,15 +103,17 @@ function PathConnector() {
     return (
         <>
             {/* Mobile Vertical Connector */}
-            <div className="md:hidden flex items-center justify-center my-2 h-12 w-full">
-                <div className="w-px h-full bg-border relative">
-                    <ArrowDown className="h-4 w-4 text-muted-foreground absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card p-0.5 rounded-full"/>
+            <div className="md:hidden flex items-center justify-center my-4 h-16 w-full">
+                <div className="w-px h-full border-r border-dashed border-border relative">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card p-1 rounded-full border">
+                      <ArrowDown className="h-4 w-4 text-muted-foreground"/>
+                    </div>
                 </div>
             </div>
             {/* Desktop Horizontal Connector */}
             <div className="hidden md:flex flex-1 items-center justify-center mx-4">
-                 <div className="w-full h-px bg-border relative">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2">
+                 <div className="w-full h-px border-t border-dashed border-border relative">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2 rounded-full border">
                        <ArrowRight className="h-5 w-5 text-muted-foreground/70" />
                     </div>
                 </div>
@@ -140,12 +143,8 @@ export default function NetworkGraphPage() {
         (node) => node.name.toLowerCase() === normalizedSearch
       );
       
-      if (targetNode) {
-          const foundPath = findPath('user', targetNode.id, mockNetwork);
-          setPath(foundPath);
-      } else {
-          setPath(null);
-      }
+      const foundPath = targetNode ? findPath('user', targetNode.id, mockNetwork) : null;
+      setPath(foundPath);
       setIsLoading(false);
     }, 1000);
   };

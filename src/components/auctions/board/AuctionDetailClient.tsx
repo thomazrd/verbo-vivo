@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { db } from "@/lib/firebase";
 import { doc, onSnapshot, collection, query, orderBy, addDoc, serverTimestamp, writeBatch, Timestamp } from "firebase/firestore";
-import type { Auction, Bid } from "@/lib/types";
+import type { Auction, Bid, Opportunity } from "@/lib/types";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -17,7 +17,7 @@ import { ptBR } from 'date-fns/locale';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Gavel, Loader2, Timer, Video } from "lucide-react";
+import { ArrowLeft, Gavel, Loader2, Timer, Video, Gem, Home as HomeIcon, Rocket, CalendarCheck, Palette, Factory } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
 import { CustomYoutubePlayer } from "@/components/common/CustomYoutubePlayer";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,88 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 const bidSchema = z.object({
   amount: z.coerce.number().positive("O lance deve ser um valor positivo."),
 });
+
+// Re-creating mock data here to ensure the component is self-sufficient for now
+const mockOpportunities: Opportunity[] = [
+  {
+    id: 'gold-bar-1kg',
+    type: 'Venda de Ativo',
+    title: 'Barra de Ouro Suíço 1kg - Pronta Entrega',
+    description: 'Ouro puro (999.9) com certificado de autenticidade. Ideal para diversificação de portfólio e proteção contra inflação.',
+    icon: Gem,
+    details: [
+      { label: 'Valor', value: 'R$ 380.000,00' },
+      { label: 'Local', value: 'São Paulo, SP' }
+    ]
+  },
+  {
+    id: 'cobertura-rio',
+    type: 'Imóvel de Luxo',
+    title: 'Cobertura Duplex com Vista para o Mar',
+    description: 'Imóvel exclusivo em área nobre, 4 suítes, piscina privativa e 5 vagas de garagem. Totalmente mobiliada e decorada por arquiteto renomado.',
+    icon: HomeIcon,
+    details: [
+      { label: 'Valor', value: 'R$ 8.500.000,00' },
+      { label: 'Local', value: 'Rio de Janeiro, RJ' }
+    ]
+  },
+  {
+    id: 'fintech-ia-seed',
+    type: 'Investimento em Startup',
+    title: 'Investimento Anjo para Fintech de IA',
+    description: 'Buscamos R$ 500k por 10% de equity para expandir nossa plataforma de análise de risco de crédito baseada em Inteligência Artificial. MVP validado e primeiros clientes pagantes.',
+    icon: Rocket,
+    details: [
+      { label: 'Investimento', value: 'R$ 500.000,00' },
+      { label: 'Setor', value: 'Tecnologia' }
+    ]
+  },
+    {
+    id: 'jantar-clevel',
+    type: 'Evento de Networking',
+    title: 'Jantar Exclusivo com C-Levels',
+    description: 'Acesso a um jantar privado com 5 executivos C-level do setor financeiro para discussão de tendências e parcerias. Apenas 3 vagas disponíveis.',
+    icon: CalendarCheck,
+    details: [
+      { label: 'Valor por Assento', value: 'R$ 25.000,00' },
+      { label: 'Data', value: '25/10/2024' }
+    ]
+  },
+  {
+    id: 'leilao-relogio-raro',
+    type: 'Leilão de Item Raro',
+    title: 'Leilão de Relógio de Luxo Vintage',
+    description: 'Modelo Patek Philippe Ref. 2499, um dos relógios mais cobiçados do mundo. Em perfeito estado de conservação, com documentação completa.',
+    icon: Gavel,
+    details: [
+      { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
+      { label: 'Status', value: 'Aberto' }
+    ]
+  },
+    {
+    id: 'arte-abaporu',
+    type: 'Ativo de Luxo',
+    title: 'Obra de Arte - "Abaporu" de Tarsila do Amaral',
+    description: 'Oportunidade única de adquirir uma das obras mais icônicas da arte brasileira. Documentação e proveniência impecáveis.',
+    icon: Palette,
+    details: [
+      { label: 'Valor', value: 'Sob Consulta' },
+      { label: 'Tipo', value: 'Venda Direta' }
+    ]
+  },
+  {
+    id: 'holding-agro',
+    type: 'Participação em Empresa',
+    title: 'Cota de Participação em Holding de Agronegócio',
+    description: 'Adquira 5% de uma holding com fazendas produtivas e tecnologia de ponta. Operação lucrativa e consolidada no mercado.',
+    icon: Factory,
+    details: [
+      { label: 'Investimento', value: 'R$ 12.000.000,00' },
+      { label: 'EBITDA (12M)', value: 'R$ 28.000.000,00' }
+    ]
+  },
+];
+
 
 function getYoutubeVideoId(url: string): string | null {
   const regex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
@@ -70,12 +152,17 @@ function TimeLeft({ endsAt }: { endsAt: Timestamp }) {
     );
 }
 
+const mockBids: Bid[] = [
+    { id: '1', auctionId: 'leilao-relogio-raro', bidderId: 'user2', bidderName: 'Sofia Vergara', amount: 1250000, createdAt: Timestamp.now() },
+    { id: '2', auctionId: 'leilao-relogio-raro', bidderId: 'user3', bidderName: 'Carlos Santana', amount: 1225000, createdAt: Timestamp.now() },
+];
+
 export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     const { user, userProfile, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
-    const [auction, setAuction] = useState<Auction | null>(null);
-    const [bids, setBids] = useState<Bid[]>([]);
+    const [auction, setAuction] = useState<Opportunity | null>(null);
+    const [bids, setBids] = useState<Bid[]>(mockBids);
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     
@@ -84,86 +171,56 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     });
 
     useEffect(() => {
-        if (authLoading) {
-            // Aguarda a autenticação ser resolvida
-            return;
-        }
-
-        if (!user) {
-            // Se não houver usuário após a verificação, redireciona
-            router.replace('/login');
-            return;
+        setIsLoading(true);
+        const opportunity = mockOpportunities.find(opp => opp.id === auctionId);
+        
+        if(opportunity) {
+            const mockAuctionData = {
+                ...opportunity,
+                currentBid: 1250000, // Mock current bid
+                endsAt: Timestamp.fromMillis(Date.now() + 3 * 24 * 60 * 60 * 1000), // Ends in 3 days
+            }
+            setAuction(mockAuctionData);
+            form.setValue('amount', mockAuctionData.currentBid + 1000);
+        } else {
+            setAuction(null);
         }
         
-        // Agora que temos certeza que há um usuário, iniciamos a busca dos dados.
-        setIsLoading(true);
-        const auctionRef = doc(db, 'auctions', auctionId);
-        const unsubAuction = onSnapshot(auctionRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const data = { id: docSnap.id, ...docSnap.data() } as Auction;
-                setAuction(data);
-                if (data.currentBid) {
-                    form.setValue('amount', data.currentBid + 1);
-                }
-            } else {
-                setAuction(null);
-            }
-            setIsLoading(false);
-        });
+        // Simulate loading time
+        setTimeout(() => setIsLoading(false), 500);
 
-        const bidsQuery = query(collection(db, `auctions/${auctionId}/bids`), orderBy('createdAt', 'desc'));
-        const unsubBids = onSnapshot(bidsQuery, (querySnapshot) => {
-            const auctionBids = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bid));
-            setBids(auctionBids);
-        });
-
-        return () => {
-            unsubAuction();
-            unsubBids();
-        };
-
-    }, [auctionId, user, authLoading, router, form]);
+    }, [auctionId, form]);
 
     const onSubmit = async (values: z.infer<typeof bidSchema>) => {
         if (!user || !userProfile || !auction) return;
         
-        if(values.amount <= auction.currentBid) {
-            toast({ variant: 'destructive', title: 'Lance inválido', description: `Seu lance deve ser maior que ${auction.currentBid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.` });
+        const currentBid = 1250000; // using mock value
+        
+        if(values.amount <= currentBid) {
+            toast({ variant: 'destructive', title: 'Lance inválido', description: `Seu lance deve ser maior que ${currentBid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.` });
             return;
         }
 
         setIsSubmitting(true);
-        try {
-            const batch = writeBatch(db);
-            const auctionRef = doc(db, 'auctions', auctionId);
-            const newBidRef = doc(collection(db, `auctions/${auctionId}/bids`));
-
-            batch.update(auctionRef, {
-                currentBid: values.amount,
-                highestBidderId: user.uid,
-            });
-
-            batch.set(newBidRef, {
-                auctionId: auctionId,
-                bidderId: user.uid,
-                bidderName: userProfile.displayName,
-                amount: values.amount,
-                createdAt: serverTimestamp(),
-            });
-
-            await batch.commit();
-
-            toast({ title: "Lance realizado com sucesso!" });
-
-        } catch (error) {
-            console.error("Error placing bid:", error);
-            toast({ variant: 'destructive', title: "Erro", description: "Não foi possível registrar seu lance." });
-        } finally {
-            setIsSubmitting(false);
-        }
+        // Simulate network request
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        const newBid: Bid = {
+            id: String(Date.now()),
+            auctionId,
+            bidderId: user.uid,
+            bidderName: userProfile.displayName || 'Você',
+            amount: values.amount,
+            createdAt: Timestamp.now(),
+        };
+        
+        setBids([newBid, ...bids]);
+        
+        toast({ title: "Lance realizado com sucesso!" });
+        setIsSubmitting(false);
     };
     
-    const videoId = auction?.videoUrl ? getYoutubeVideoId(auction.videoUrl) : null;
+    const videoId = (auction as any)?.videoUrl ? getYoutubeVideoId((auction as any).videoUrl) : null;
 
     if (isLoading || authLoading) {
         return <AuctionSkeleton />;
@@ -182,16 +239,16 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div>
-                    <h1 className="text-2xl font-bold truncate">{auction.itemName}</h1>
-                    {auction.endsAt && <TimeLeft endsAt={auction.endsAt} />}
+                    <h1 className="text-2xl font-bold truncate">{auction.title}</h1>
+                    {(auction as any).endsAt && <TimeLeft endsAt={(auction as any).endsAt} />}
                 </div>
             </header>
 
             <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                     {auction.imageUrl && (
+                     {(auction as any).imageUrl && (
                         <div className="aspect-video w-full relative overflow-hidden rounded-lg">
-                            <Image src={auction.imageUrl} alt={auction.itemName} fill className="object-cover"/>
+                            <Image src={(auction as any).imageUrl} alt={auction.title} fill className="object-cover"/>
                         </div>
                      )}
                      {videoId && (
@@ -202,10 +259,10 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                             </CardContent>
                         </Card>
                      )}
-                     {auction.itemDescription && (
+                     {auction.description && (
                         <Card>
                              <CardHeader><CardTitle>Descrição</CardTitle></CardHeader>
-                             <CardContent><p className="whitespace-pre-wrap text-sm text-muted-foreground">{auction.itemDescription}</p></CardContent>
+                             <CardContent><p className="whitespace-pre-wrap text-sm text-muted-foreground">{auction.description}</p></CardContent>
                         </Card>
                      )}
                 </div>
@@ -216,7 +273,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                             <CardDescription>Lance atual</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-4xl font-bold">{formatCurrency(auction.currentBid)}</p>
+                            <p className="text-4xl font-bold">{formatCurrency((auction as any).currentBid)}</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -251,7 +308,6 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                                         <li key={bid.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                                             <div className="flex items-center gap-2">
                                                 <Avatar className="h-8 w-8 border">
-                                                    {/* You would fetch user photoURL based on bidderId */}
                                                     <AvatarFallback>{bid.bidderName?.[0]}</AvatarFallback>
                                                 </Avatar>
                                                 <span className="text-sm font-semibold">{bid.bidderName}</span>

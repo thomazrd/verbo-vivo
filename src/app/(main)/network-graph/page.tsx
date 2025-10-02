@@ -19,6 +19,7 @@ type Node = {
     connections: string[];
 }
 
+// Updated complex network
 const mockNetwork: Record<string, Node> = {
   'user': {
     id: 'user',
@@ -32,21 +33,28 @@ const mockNetwork: Record<string, Node> = {
     name: 'Carlos Santana',
     title: 'Angel Investor',
     avatar: 'https://placehold.co/100x100/FBBF24/FFFFFF/png?text=CS',
-    connections: ['user', 'sofia', 'elon'],
+    connections: ['user', 'sofia'],
   },
   'sofia': {
     id: 'sofia',
     name: 'Sofia Vergara',
     title: 'VC Partner',
     avatar: 'https://placehold.co/100x100/60A5FA/FFFFFF/png?text=SV',
-    connections: ['carlos', 'elon'],
+    connections: ['carlos', 'jeff'],
+  },
+   'jeff': {
+    id: 'jeff',
+    name: 'Jeff Bezos',
+    title: 'CEO, Amazon',
+    avatar: 'https://placehold.co/100x100/818CF8/FFFFFF/png?text=JB',
+    connections: ['sofia', 'elon'],
   },
   'elon': {
     id: 'elon',
     name: 'Elon Musk',
     title: 'CEO, SpaceX & Tesla',
     avatar: 'https://placehold.co/100x100/A78BFA/FFFFFF/png?text=EM',
-    connections: ['carlos', 'sofia'],
+    connections: ['jeff'],
   },
 };
 

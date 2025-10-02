@@ -27,14 +27,11 @@ import type { TFunction } from 'i18next';
 
 export const mainNavItems = (t: TFunction) => [
   { href: "/home", label: t('nav_home'), icon: Home },
-  { href: "/studies", label: t('nav_studies'), icon: GraduationCap },
-  { href: "/battle-plans", label: t('nav_training'), icon: Swords },
   { href: "/legado/dashboard", label: "Quadros", icon: LayoutTemplate },
+  { href: "/network-graph", label: 'Pesquisa de Rede', icon: Network },
+  { href: "/community", label: t('nav_community'), icon: Users },
   { href: "/legado/processes", label: "Processos", icon: BookCopy },
   { href: "/legado/agents", label: "Agentes", icon: Bot },
-  { href: "/community", label: t('nav_community'), icon: Users },
-  { href: "/armor", label: t('nav_my_armor'), icon: Shield },
-  { href: "/network-graph", label: 'Pesquisa de Rede', icon: Network },
 ];
 
 export const secondaryNavItems = (t: TFunction) => [
@@ -45,6 +42,7 @@ export const secondaryNavItems = (t: TFunction) => [
     { href: "/journal", label: t('nav_journal'), icon: NotebookText },
     { href: "/prayer-sanctuary", label: t('nav_sanctuary'), icon: MicVocal },
     { href: "/prayer-circles", label: t('nav_prayer_circles'), icon: HeartHandshake },
+    { href: "/armor", label: t('nav_my_armor'), icon: Shield },
     { href: "/plans", label: t('nav_study_plans'), icon: BookOpenCheck },
     { href: "/blog", label: t('nav_articles'), icon: Newspaper },
     { href: "/characters", label: t('nav_characters'), icon: BookUser },

@@ -5,8 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { OpportunityCard, type Opportunity } from "@/components/opportunities/OpportunityCard"; // Importando para obter os dados mockados
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MessageSquare } from "lucide-react";
-import { Gem, Home as HomeIcon, Rocket, Gavel, CalendarCheck, Palette, Factory } from "lucide-react";
+import { ArrowLeft, MessageSquare, Send } from "lucide-react";
+import { Gem, Home as HomeIcon, Rocket, Gavel, CalendarCheck, Palette, Factory, User } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
 
 // Recriando os dados mockados aqui para simular a busca de dados
 const mockOpportunities: Opportunity[] = [
@@ -111,23 +113,46 @@ const mockOpportunities: Opportunity[] = [
   }
 ];
 
-function OpportunityChatPlaceholder() {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <MessageSquare className="h-5 w-5" />
-                    Sala de Negociação
-                </CardTitle>
-                <CardDescription>
-                    Este é o espaço privado para discutir os detalhes desta oportunidade.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="text-center text-muted-foreground py-10">
-                <p>O chat de negociação estará disponível aqui.</p>
-            </CardContent>
-        </Card>
-    );
+function OpportunityChatMock() {
+  const messages = [
+    { sender: 'other', text: 'Olá! Vi que você demonstrou interesse no meu item. Fico à disposição para esclarecer qualquer dúvida.' },
+    { sender: 'user', text: 'Excelente. Gostaria de saber mais sobre a proveniência e o estado de conservação do ativo.' },
+    { sender: 'other', text: 'Claro. A documentação está toda em dia e o ativo foi avaliado recentemente por um especialista. Posso compartilhar o laudo.' },
+    { sender: 'user', text: 'Perfeito. Tenho interesse em fazer uma oferta. Podemos agendar uma chamada para discutir os termos?' },
+  ];
+  
+  return (
+    <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                Sala de Negociação
+            </CardTitle>
+            <CardDescription>
+                Este é o espaço privado para discutir os detalhes desta oportunidade.
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            {messages.map((msg, index) => (
+                <div key={index} className={`flex items-end gap-2 ${msg.sender === 'user' ? 'justify-end' : ''}`}>
+                    {msg.sender === 'other' && <Avatar className="h-8 w-8 border"><AvatarFallback>O</AvatarFallback></Avatar>}
+                    <div className={`max-w-xs rounded-lg p-3 ${msg.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted rounded-bl-none'}`}>
+                        <p className="text-sm">{msg.text}</p>
+                    </div>
+                     {msg.sender === 'user' && <Avatar className="h-8 w-8 border"><AvatarFallback><User className="h-4 w-4"/></AvatarFallback></Avatar>}
+                </div>
+            ))}
+        </CardContent>
+        <CardFooter className="pt-4 border-t">
+             <div className="relative w-full flex items-center gap-2">
+                <Textarea placeholder="Digite sua mensagem..." className="pr-12" rows={1}/>
+                <Button size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8">
+                    <Send className="h-4 w-4" />
+                </Button>
+            </div>
+        </CardFooter>
+    </Card>
+);
 }
 
 export default function OpportunityDetailPage() {
@@ -190,7 +215,7 @@ export default function OpportunityDetailPage() {
                     </CardFooter>
                 </Card>
                 
-                <OpportunityChatPlaceholder />
+                <OpportunityChatMock />
             </div>
         </div>
     );

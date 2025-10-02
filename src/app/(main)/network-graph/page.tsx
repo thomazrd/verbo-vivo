@@ -1,0 +1,196 @@
+"use client";
+
+import { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Search, User, Link as LinkIcon, ChevronRight, Share2 } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+
+// --- Mock Data ---
+const mockNetwork = {
+  'Elon Musk': {
+    id: 'elon',
+    name: 'Elon Musk',
+    title: 'CEO, SpaceX & Tesla',
+    avatar: 'https://placehold.co/100x100/A78BFA/FFFFFF/png?text=EM',
+    connections: ['carlos', 'sofia'],
+  },
+  'carlos': {
+    id: 'carlos',
+    name: 'Carlos Santana',
+    title: 'Angel Investor',
+    avatar: 'https://placehold.co/100x100/FBBF24/FFFFFF/png?text=CS',
+    connections: ['user', 'sofia', 'elon'],
+  },
+  'sofia': {
+    id: 'sofia',
+    name: 'Sofia Vergara',
+    title: 'VC Partner',
+    avatar: 'https://placehold.co/100x100/60A5FA/FFFFFF/png?text=SV',
+    connections: ['elon'],
+  },
+  'user': {
+    id: 'user',
+    name: 'Você',
+    title: 'Negociador',
+    avatar: 'https://placehold.co/100x100/34D399/FFFFFF/png?text=VC',
+    connections: ['carlos'],
+  },
+};
+
+type Node = {
+    id: string;
+    name: string;
+    title: string;
+    avatar: string;
+    connections: string[];
+}
+
+const findPath = (startId: string, endId: string, network: Record<string, Node>): Node[] | null => {
+    if (startId === endId) return [network[startId]];
+    
+    let queue: { id: string, path: Node[] }[] = [{ id: startId, path: [network[startId]] }];
+    const visited = new Set([startId]);
+
+    while (queue.length > 0) {
+        const { id, path } = queue.shift()!;
+        
+        for (const connectionId of network[id].connections) {
+            if (!visited.has(connectionId)) {
+                visited.add(connectionId);
+                const newPath = [...path, network[connectionId]];
+                if (connectionId === endId) {
+                    return newPath;
+                }
+                queue.push({ id: connectionId, path: newPath });
+            }
+        }
+    }
+    return null;
+}
+
+function PathNode({ node, isFirst, isLast }: { node: Node, isFirst?: boolean, isLast?: boolean }) {
+  return (
+    <div className="flex flex-col items-center">
+      <Avatar className="w-16 h-16 border-4 border-background ring-2 ring-primary">
+        <AvatarImage src={node.avatar} alt={node.name} />
+        <AvatarFallback>{node.name.charAt(0)}</AvatarFallback>
+      </Avatar>
+      <p className="font-bold mt-2 text-sm text-foreground">{node.name}</p>
+      <p className="text-xs text-muted-foreground">{node.title}</p>
+       {isFirst && <Badge variant="secondary" className="mt-2">Você</Badge>}
+       {isLast && <Badge variant="default" className="mt-2">Alvo</Badge>}
+    </div>
+  );
+}
+
+
+export default function NetworkGraphPage() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [target, setTarget] = useState<Node | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const path = useMemo(() => {
+    if (!target) return null;
+    return findPath('user', target.id, mockNetwork as Record<string, Node>);
+  }, [target]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchTerm.trim()) return;
+    
+    setIsLoading(true);
+    // Simulate API call
+    setTimeout(() => {
+      const found = Object.values(mockNetwork).find(
+        (node) => node.name.toLowerCase() === searchTerm.trim().toLowerCase()
+      );
+      setTarget(found || null);
+      setIsLoading(false);
+    }, 1000);
+  };
+
+  return (
+    <div className="container mx-auto max-w-4xl py-8 px-4">
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
+            <Share2 className="h-8 w-8 text-primary" />
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight">Pesquisa de Rede</h1>
+        <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
+          Mapeie seu caminho até contatos estratégicos através de sua rede de confiança e descubra as pontes para suas próximas grandes negociações.
+        </p>
+      </div>
+
+      <Card>
+        <CardContent className="p-4">
+          <form onSubmit={handleSearch} className="flex items-start gap-2">
+            <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Buscar por um contato-alvo... Ex: Elon Musk"
+                    className="pl-10 h-11 text-base"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+            <Button type="submit" className="h-11" disabled={isLoading}>
+              {isLoading ? <Loader2 className="animate-spin" /> : 'Buscar'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+      
+      <AnimatePresence mode="wait">
+        {isLoading ? (
+            <motion.div key="loader" className="text-center py-12">
+                 <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/>
+                 <p className="mt-2 text-muted-foreground">Analisando conexões...</p>
+            </motion.div>
+        ) : target && path ? (
+          <motion.div
+            key="path"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-8"
+          >
+            <Card>
+                <CardHeader>
+                    <CardTitle>Caminho até {target.name}</CardTitle>
+                    <CardDescription>
+                        Este é o caminho mais curto encontrado em sua rede para chegar ao seu contato-alvo.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex items-center justify-center space-x-2 md:space-x-4 p-4 overflow-x-auto">
+                        {path.map((node, index) => (
+                        <div key={node.id} className="flex items-center">
+                            <PathNode node={node} isFirst={index === 0} isLast={index === path.length - 1} />
+                            {index < path.length - 1 && (
+                            <div className="flex-1 flex flex-col items-center justify-center min-w-[50px] md:min-w-[100px]">
+                                <div className="w-full h-0.5 bg-border relative">
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-1">
+                                        <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                                    </div>
+                                </div>
+                                <span className="text-xs text-muted-foreground mt-1">Conexão</span>
+                            </div>
+                            )}
+                        </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+          </motion.div>
+        ) : target === null && searchTerm ? (
+             <motion.div key="not-found" className="text-center py-12">
+                 <p className="text-muted-foreground">Nenhum caminho encontrado para "{searchTerm}" em sua rede.</p>
+            </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}

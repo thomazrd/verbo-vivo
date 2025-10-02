@@ -1,4 +1,3 @@
-
 import {
   BookMarked,
   GraduationCap,
@@ -22,6 +21,7 @@ import {
   BookCopy,
   Bot,
   Target,
+  Network,
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
@@ -34,6 +34,7 @@ export const mainNavItems = (t: TFunction) => [
   { href: "/legado/agents", label: "Agentes", icon: Bot },
   { href: "/community", label: t('nav_community'), icon: Users },
   { href: "/armor", label: t('nav_my_armor'), icon: Shield },
+  { href: "/network-graph", label: 'Pesquisa de Rede', icon: Network },
 ];
 
 export const secondaryNavItems = (t: TFunction) => [

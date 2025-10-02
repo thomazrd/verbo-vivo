@@ -775,6 +775,57 @@ export interface BibleChapter {
   
 
 // DEPRECATED LEGADO TYPES
-export interface LegadoAgent {}
-export interface LegadoProcess {}
-export interface LegadoTask {}
+export interface LegadoAgent {
+    id: string;
+    name: string;
+    prompt: string;
+    icon: string;
+    creatorId: string;
+    createdAt: Timestamp;
+}
+export interface LegadoProcess {
+    id: string;
+    name: string;
+    stages: LegadoStage[];
+    creatorId: string;
+    createdAt: Timestamp;
+}
+export interface LegadoStage {
+    id: string;
+    name: string;
+    type: 'MANUAL' | 'AUTOMATED';
+    agentIds: string[];
+    webhookUrl: string | null;
+    directPrompt?: string | null;
+}
+export interface AutomationResult {
+  stageId: string;
+  stageName: string;
+  output: string;
+  error: string | null;
+  completedAt: Timestamp | FieldValue;
+}
+export interface LegadoTask {
+    id: string;
+    title: string;
+    stageId: string;
+    automationStatus: 'IDLE' | 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+    automationInput: string | null;
+    automationResults: AutomationResult[];
+    assignedTo: string | null;
+    createdAt: Timestamp;
+    n8nExecutionId: string | null;
+    automationType?: 'MANUAL' | 'FULL_PROCESS' | 'SINGLE_STEP' | 'SINGLE_AGENT';
+    selectedProcessId?: string;
+    selectedStepId?: string;
+    selectedAgentId?: string;
+}
+
+export interface LegadoBoard {
+    id: string;
+    name: string;
+    purpose: string | null;
+    processId: string;
+    ownerId: string;
+    createdAt: Timestamp;
+}

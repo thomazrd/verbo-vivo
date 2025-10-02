@@ -25,6 +25,7 @@ import {
   Presentation,
   CalendarPlus,
   Gavel,
+  ShoppingCart,
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
@@ -41,6 +42,7 @@ export const mainNavItems = (t: TFunction) => [
 export const secondaryNavItems = (t: TFunction) => [
     { href: "/bible", label: t('nav_bible_reader'), icon: BookMarked },
     { href: "/chat", label: t('nav_chat'), icon: MessageSquare },
+    { href: "/checkout", label: "Checkout", icon: ShoppingCart },
     { href: "/concentration", label: "Concentração", icon: Target },
     { href: "/news-analyzer", label: "Analisador", icon: Newspaper },
     { href: "/journal", label: t('nav_journal'), icon: NotebookText },

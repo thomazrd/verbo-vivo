@@ -103,7 +103,7 @@ function PathConnector() {
     return (
         <>
             {/* Mobile Vertical Connector */}
-            <div className="md:hidden flex items-center justify-center my-4 h-16 w-full">
+            <div className="md:hidden flex items-center justify-center my-2 h-16 w-full">
                 <div className="w-px h-full border-r border-dashed border-border relative">
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card p-1 rounded-full border">
                       <ArrowDown className="h-4 w-4 text-muted-foreground"/>
@@ -111,7 +111,7 @@ function PathConnector() {
                 </div>
             </div>
             {/* Desktop Horizontal Connector */}
-            <div className="hidden md:flex flex-1 items-center justify-center mx-4">
+            <div className="hidden md:flex items-center justify-center mx-2 w-16">
                  <div className="w-full h-px border-t border-dashed border-border relative">
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2 rounded-full border">
                        <ArrowRight className="h-5 w-5 text-muted-foreground/70" />

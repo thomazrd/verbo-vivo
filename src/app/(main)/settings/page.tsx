@@ -38,7 +38,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Camera, BrainCircuit, BookMarked, Settings, Menu } from "lucide-react";
+import { Loader2, Camera, BrainCircuit, BookMarked, Settings, Menu, Linkedin, Instagram, Facebook, BadgeCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import type { BibleVersion } from "@/lib/types";
@@ -62,6 +62,10 @@ const aiModels = [
 
 const profileFormSchema = z.object({
   displayName: z.string().min(2, { message: "O nome deve ter pelo menos 2 caracteres." }).max(50, { message: "O nome não pode ter mais de 50 caracteres." }),
+  title: z.string().max(50, "O título não pode ter mais de 50 caracteres.").optional(),
+  linkedin: z.string().url("URL do LinkedIn inválida.").or(z.literal('')).optional(),
+  instagram: z.string().url("URL do Instagram inválida.").or(z.literal('')).optional(),
+  facebook: z.string().url("URL do Facebook inválida.").or(z.literal('')).optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -88,6 +92,10 @@ export default function SettingsPage() {
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       displayName: "",
+      title: "",
+      linkedin: "",
+      instagram: "",
+      facebook: "",
     },
   });
   
@@ -96,7 +104,13 @@ export default function SettingsPage() {
 
   React.useEffect(() => {
     if (userProfile) {
-      form.setValue("displayName", userProfile.displayName || "");
+      form.reset({
+        displayName: userProfile.displayName || "",
+        title: userProfile.title || "",
+        linkedin: userProfile.linkedin || "",
+        instagram: userProfile.instagram || "",
+        facebook: userProfile.facebook || "",
+      });
     }
   }, [userProfile, form]);
   
@@ -209,26 +223,33 @@ export default function SettingsPage() {
         newPhotoURL = await getDownloadURL(storageRef);
       }
 
-      const hasDisplayNameChanged = data.displayName !== userProfile?.displayName;
+      const updateData: any = {
+        displayName: data.displayName,
+        title: data.title,
+        linkedin: data.linkedin,
+        instagram: data.instagram,
+        facebook: data.facebook,
+      };
       
-      const updateData: { displayName?: string, photoURL?: string | null } = {};
-      if(hasDisplayNameChanged) updateData.displayName = data.displayName;
-      if(newPhotoURL !== userProfile?.photoURL) updateData.photoURL = newPhotoURL;
-
-      if(Object.keys(updateData).length > 0) {
-        await updateDoc(userDocRef, updateData);
-        // Also update member doc if in a congregation
-        if (userProfile?.congregationId) {
-            const memberDocRef = doc(db, 'congregations', userProfile.congregationId, 'members', user.uid);
-            const memberDocSnap = await getDoc(memberDocRef);
-            if (memberDocSnap.exists()) {
-                await updateDoc(memberDocRef, updateData);
-            }
-        }
-
-        toast({ title: t('toast_profile_updated_title') });
+      if(newPhotoURL !== userProfile?.photoURL) {
+        updateData.photoURL = newPhotoURL;
       }
 
+      await updateDoc(userDocRef, updateData);
+      
+      // Also update member doc if in a congregation
+      if (userProfile?.congregationId) {
+          const memberDocRef = doc(db, 'congregations', userProfile.congregationId, 'members', user.uid);
+          const memberDocSnap = await getDoc(memberDocRef);
+          if (memberDocSnap.exists()) {
+              await updateDoc(memberDocRef, {
+                  displayName: updateData.displayName,
+                  photoURL: newPhotoURL,
+              });
+          }
+      }
+
+      toast({ title: t('toast_profile_updated_title') });
       setNewAvatarFile(null);
       setAvatarPreview(null);
 
@@ -301,7 +322,7 @@ export default function SettingsPage() {
                                 <Camera className="h-4 w-4" />
                             </Button>
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 space-y-4">
                             <FormField
                             control={form.control}
                             name="displayName"
@@ -315,9 +336,51 @@ export default function SettingsPage() {
                                 </FormItem>
                             )}
                             />
+                             <FormField
+                            control={form.control}
+                            name="title"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Título</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="Ex: Investidor, CEO, etc." {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
                         </div>
                     </div>
-                     <div className="flex items-center justify-between">
+                     <div className="space-y-4">
+                        <FormField control={form.control} name="linkedin" render={({ field }) => (
+                           <FormItem>
+                               <FormLabel className="flex items-center gap-2"><Linkedin className="h-4 w-4"/> LinkedIn</FormLabel>
+                               <FormControl><Input placeholder="https://linkedin.com/in/..." {...field} /></FormControl>
+                               <FormMessage />
+                           </FormItem>
+                        )}/>
+                        <FormField control={form.control} name="instagram" render={({ field }) => (
+                           <FormItem>
+                               <FormLabel className="flex items-center gap-2"><Instagram className="h-4 w-4"/> Instagram</FormLabel>
+                               <FormControl><Input placeholder="https://instagram.com/..." {...field} /></FormControl>
+                               <FormMessage />
+                           </FormItem>
+                        )}/>
+                         <FormField control={form.control} name="facebook" render={({ field }) => (
+                           <FormItem>
+                               <FormLabel className="flex items-center gap-2"><Facebook className="h-4 w-4"/> Facebook</FormLabel>
+                               <FormControl><Input placeholder="https://facebook.com/..." {...field} /></FormControl>
+                               <FormMessage />
+                           </FormItem>
+                        )}/>
+                    </div>
+                    <div>
+                        <Button variant="secondary" className="w-full sm:w-auto cursor-default">
+                            <BadgeCheck className="mr-2 h-4 w-4 text-green-500" />
+                            Identidade Verificada
+                        </Button>
+                    </div>
+                     <div className="flex items-center justify-between pt-4 border-t">
                         <Label>{t('email_label')}</Label>
                         <span className="text-sm text-muted-foreground">{user?.email}</span>
                     </div>
@@ -489,3 +552,5 @@ export default function SettingsPage() {
     </div>
   )
 }
+
+    

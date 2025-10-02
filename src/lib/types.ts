@@ -109,6 +109,11 @@ export interface UserProfile {
   prayerCircleOnboardingCompleted?: boolean;
   legadoOnboardingCompleted?: boolean;
   role?: 'USER' | 'ADMIN';
+  title?: string | null;
+  linkedin?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  identityVerified?: boolean;
   preferredLanguage?: string | null;
   preferredModel?: string | null;
   preferredBibleVersion?: BibleVersion | null;
@@ -725,3 +730,5 @@ export interface MissionLog {
   completedAt: Timestamp;
   feeling: MissionFeeling;
 }
+
+    

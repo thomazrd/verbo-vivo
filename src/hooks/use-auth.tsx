@@ -62,6 +62,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               prayerCircleOnboardingCompleted: data.prayerCircleOnboardingCompleted || false,
               legadoOnboardingCompleted: data.legadoOnboardingCompleted || false,
               role: data.role || 'USER',
+              title: data.title || null,
+              linkedin: data.linkedin || null,
+              instagram: data.instagram || null,
+              facebook: data.facebook || null,
+              identityVerified: data.identityVerified || false,
               preferredLanguage: data.preferredLanguage || null,
               preferredModel: data.preferredModel || null,
               preferredBibleVersion: data.preferredBibleVersion || null,
@@ -99,3 +104,5 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useAuth = () => useContext(AuthContext);
+
+    

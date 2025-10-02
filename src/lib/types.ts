@@ -432,6 +432,7 @@ export interface Auction {
   highestBidderId: string | null;
   buyNowPrice?: number | null;
   imageUrl?: string | null;
+  videoUrl?: string | null;
   status: 'DRAFT' | 'OPEN' | 'SOLD' | 'CLOSED';
   ownerId: string;
   winnerId?: string | null;

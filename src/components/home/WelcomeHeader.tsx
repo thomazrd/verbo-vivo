@@ -16,7 +16,7 @@ export function WelcomeHeader({ userName }: WelcomeHeaderProps) {
         {t('home_welcome', { name: userName })}
       </h1>
       <p className="mt-2 text-lg text-muted-foreground">
-        {t('home_welcome_subtitle')}
+        Pronto para a próxima negociação de alto nível?
       </p>
     </div>
   );

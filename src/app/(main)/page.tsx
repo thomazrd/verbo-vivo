@@ -4,7 +4,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Loader2, BookHeart } from "lucide-react";
+import { Loader2, Briefcase } from "lucide-react";
 
 export default function RootRedirectPage() {
   const { user, userProfile, loading: authLoading } = useAuth();
@@ -34,12 +34,12 @@ export default function RootRedirectPage() {
   return (
     <div className="flex h-screen w-screen flex-col items-center justify-center bg-background gap-4">
         <div className="flex items-center gap-3 text-primary">
-            <BookHeart className="h-10 w-10" />
+            <Briefcase className="h-10 w-10" />
             <h1 className="text-4xl font-bold tracking-tight">Verbo Vivo</h1>
         </div>
         <div className="flex items-center gap-2 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
-            <p>Carregando sua jornada de fé...</p>
+            <p>Carregando sua plataforma de negociação...</p>
         </div>
     </div>
   );

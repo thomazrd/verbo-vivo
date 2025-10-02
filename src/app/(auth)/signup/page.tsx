@@ -1,5 +1,6 @@
+
 import { SignUpForm } from "@/components/auth/SignUpForm";
-import { BookHeart } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -8,12 +9,12 @@ export default function SignUpPage() {
   return (
     <Card className="w-full max-w-md border">
       <CardHeader className="items-center text-center space-y-3">
-        <BookHeart className="h-10 w-10 text-primary" />
+        <Briefcase className="h-10 w-10 text-primary" />
         <CardTitle className="text-2xl font-bold tracking-tight">
           Crie sua Conta
         </CardTitle>
         <CardDescription>
-          Comece sua jornada de discipulado digital.
+          Comece a utilizar sua plataforma de negociação.
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-0">

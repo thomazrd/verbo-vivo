@@ -1,7 +1,7 @@
 
 "use client"
 import { LoginForm } from "@/components/auth/LoginForm";
-import { BookHeart } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Suspense } from 'react';
@@ -10,12 +10,12 @@ function LoginPageContent() {
   return (
     <Card className="w-full max-w-md border">
       <CardHeader className="items-center text-center space-y-3">
-        <BookHeart className="h-10 w-10 text-primary" />
+        <Briefcase className="h-10 w-10 text-primary" />
         <CardTitle className="text-2xl font-bold tracking-tight">
           Bem-vindo de volta
         </CardTitle>
         <CardDescription>
-          Faça login para continuar sua jornada de discipulado digital.
+          Faça login para acessar sua plataforma de negociação.
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-0">

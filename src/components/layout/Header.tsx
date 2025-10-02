@@ -9,7 +9,7 @@ import { auth, db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  BookHeart,
+  Briefcase,
   MessageSquare,
   Users,
   NotebookText,
@@ -90,7 +90,7 @@ export function Header() {
           <SheetContent side="left" className="flex flex-col p-0">
             <div className="flex h-16 items-center border-b px-4 shrink-0">
               <Link href="/home" className="flex items-center gap-2 font-semibold">
-                <BookHeart className="h-6 w-6 text-primary" />
+                <Briefcase className="h-6 w-6 text-primary" />
                 <span className="">Verbo Vivo</span>
               </Link>
             </div>

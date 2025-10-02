@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookHeart,
+  Briefcase,
   ChevronLeft,
   ChevronRight,
   Settings,
@@ -51,7 +51,7 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
       <div className="flex h-full max-h-screen flex-col gap-2">
         <div className="flex h-16 items-center border-b px-4 lg:px-6 shrink-0">
           <Link href="/home" className="flex items-center gap-2 font-semibold">
-            <BookHeart className="h-6 w-6 text-primary" />
+            <Briefcase className="h-6 w-6 text-primary" />
             {!isCollapsed && <span className="">Verbo Vivo</span>}
           </Link>
         </div>

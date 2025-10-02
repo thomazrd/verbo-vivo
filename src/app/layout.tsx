@@ -50,10 +50,10 @@ export default function RootLayout({
   }, []);
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className="dark">
       <head>
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#1F61E2" />
+        <meta name="theme-color" content="#09090B" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png"></link>
       </head>
       <body

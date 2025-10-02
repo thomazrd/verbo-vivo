@@ -7,15 +7,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { WisdomPearl as WisdomPearlType } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { BookHeart } from 'lucide-react';
+import { Scale } from 'lucide-react';
 import { parseVerseReference } from '@/lib/bible-verse-parser';
 
 // Static data to simulate API response, ensuring the component always has data to display.
 const predefinedPearls: WisdomPearlType[] = [
-    { id: '1', text: 'O coração alegre aformoseia o rosto.', reference: 'Provérbios 15:13', bookAbbrev: 'pv', chapter: 15 },
-    { id: '2', text: 'Aquietai-vos e sabei que eu sou Deus.', reference: 'Salmos 46:10', bookAbbrev: 'sl', chapter: 46 },
-    { id: '3', text: 'O Senhor é a minha força e o meu escudo.', reference: 'Salmos 28:7', bookAbbrev: 'sl', chapter: 28 },
-    { id: '4', text: 'Tudo tem o seu tempo determinado.', reference: 'Eclesiastes 3:1', bookAbbrev: 'ec', chapter: 3 },
+    { id: '1', text: 'A negociação é a arte de deixar o outro lado ter a sua maneira.', reference: 'Anônimo', bookAbbrev: '', chapter: 0 },
+    { id: '2', text: 'Você não consegue o que merece, você consegue o que negocia.', reference: 'Chester L. Karrass', bookAbbrev: '', chapter: 0 },
+    { id: '3', text: 'O mais importante na comunicação é ouvir o que não foi dito.', reference: 'Peter Drucker', bookAbbrev: '', chapter: 0 },
+    { id: '4', text: 'Se você entrar em uma negociação pensando que o outro lado é estúpido, você que sairá parecendo estúpido.', reference: 'Anônimo', bookAbbrev: '', chapter: 0 },
 ];
 
 export function WisdomPearl() {
@@ -38,10 +38,7 @@ export function WisdomPearl() {
     return null;
   }
 
-  const parsedRef = parseVerseReference(pearl.reference);
-  const bibleLink = parsedRef 
-    ? `/bible?book=${parsedRef.bookAbbrev}&chapter=${parsedRef.chapter}&startVerse=${parsedRef.startVerse}`
-    : '/bible';
+  const bibleLink = '/home'; // Link genérico, já que não é um versículo
 
   return (
     <div className={cn(
@@ -55,12 +52,12 @@ export function WisdomPearl() {
               href={bibleLink} 
               className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors duration-300"
             >
-              <BookHeart className="h-4 w-4 text-primary/70" />
+              <Scale className="h-4 w-4 text-primary/70" />
               <span className="italic">"{pearl.text}"</span>
             </Link>
           </TooltipTrigger>
           <TooltipContent>
-            <p>Ver contexto em {pearl.reference}</p>
+            <p>{pearl.reference}</p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

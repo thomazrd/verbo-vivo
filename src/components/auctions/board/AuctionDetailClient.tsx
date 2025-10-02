@@ -71,7 +71,7 @@ function TimeLeft({ endsAt }: { endsAt: Timestamp }) {
 }
 
 export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
-    const { user, userProfile } = useAuth();
+    const { user, userProfile, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
     const [auction, setAuction] = useState<Auction | null>(null);
@@ -84,7 +84,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     });
 
     useEffect(() => {
-        if (!user) return;
+        if (!user || authLoading) return;
         
         const auctionRef = doc(db, 'auctions', auctionId);
         const unsubAuction = onSnapshot(auctionRef, (docSnap) => {
@@ -109,7 +109,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
             unsubBids();
         };
 
-    }, [auctionId, user, form]);
+    }, [auctionId, user, form, authLoading]);
 
     const onSubmit = async (values: z.infer<typeof bidSchema>) => {
         if (!user || !userProfile || !auction) return;
@@ -152,7 +152,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     
     const videoId = auction?.videoUrl ? getYoutubeVideoId(auction.videoUrl) : null;
 
-    if (isLoading) {
+    if (isLoading || authLoading) {
         return <AuctionSkeleton />;
     }
     
@@ -257,5 +257,3 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
         </div>
     );
 }
-
-    

@@ -1,8 +1,8 @@
 
 "use client";
 
-import { OnboardingWizard } from "@/components/legado/onboarding/OnboardingWizard";
+import { OnboardingWizard } from "@/components/auctions/onboarding/OnboardingWizard";
 
-export default function LegadoOnboardingPage() {
+export default function AuctionOnboardingPage() {
   return <OnboardingWizard />;
 }

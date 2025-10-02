@@ -1,8 +1,8 @@
 
 "use client";
 
-import { LegadoDashboardClient } from "@/components/legado/dashboard/LegadoDashboardClient";
+import { AuctionDashboardClient } from "@/components/auctions/dashboard/AuctionDashboardClient";
 
-export default function LegadoDashboardPage() {
-  return <LegadoDashboardClient />;
+export default function AuctionDashboardPage() {
+  return <AuctionDashboardClient />;
 }

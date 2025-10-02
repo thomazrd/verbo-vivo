@@ -1,11 +1,12 @@
+
 "use client";
 
-import { KanbanBoardClient } from "@/components/legado/board/KanbanBoardClient";
+import { AuctionDetailClient } from "@/components/auctions/board/AuctionDetailClient";
 import { useParams } from "next/navigation";
 
-export default function LegadoBoardPage() {
+export default function AuctionBoardPage() {
   const params = useParams();
   const boardId = params.boardId as string;
 
-  return <KanbanBoardClient boardId={boardId} />;
+  return <AuctionDetailClient auctionId={boardId} />;
 }

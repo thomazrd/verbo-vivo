@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 
-export default function LegadoRootPage() {
+export default function AuctionRootPage() {
   const { userProfile, loading } = useAuth();
   const router = useRouter();
 
@@ -17,9 +17,9 @@ export default function LegadoRootPage() {
 
     if (userProfile) {
       if (userProfile.legadoOnboardingCompleted) {
-        router.replace("/legado/dashboard"); // Redirect to the user's main board list view
+        router.replace("/auctions/dashboard"); // Redirect to the user's main auction list view
       } else {
-        router.replace("/legado/onboarding");
+        router.replace("/auctions/onboarding");
       }
     } else {
         router.replace("/login");

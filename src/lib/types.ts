@@ -1,7 +1,17 @@
 
-
 import type { Timestamp, FieldValue } from "firebase/firestore";
 import { z } from "zod";
+import type { LucideIcon } from 'lucide-react';
+
+export interface Opportunity {
+  id: string;
+  type: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  details: { label: string; value: string }[];
+  link?: string;
+}
 
 export interface BibleVerse {
   reference: string;

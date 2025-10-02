@@ -9,6 +9,7 @@ import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Pa
 
 const mockOpportunities: Opportunity[] = [
   {
+    id: 'gold-bar-1kg',
     type: 'Venda de Ativo',
     title: 'Barra de Ouro Suíço 1kg - Pronta Entrega',
     description: 'Ouro puro (999.9) com certificado de autenticidade. Ideal para diversificação de portfólio e proteção contra inflação.',
@@ -19,6 +20,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'cobertura-rio',
     type: 'Imóvel de Luxo',
     title: 'Cobertura Duplex com Vista para o Mar',
     description: 'Imóvel exclusivo em área nobre, 4 suítes, piscina privativa e 5 vagas de garagem. Totalmente mobiliada e decorada por arquiteto renomado.',
@@ -29,6 +31,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'fintech-ia-seed',
     type: 'Investimento em Startup',
     title: 'Investimento Anjo para Fintech de IA',
     description: 'Buscamos R$ 500k por 10% de equity para expandir nossa plataforma de análise de risco de crédito baseada em Inteligência Artificial. MVP validado e primeiros clientes pagantes.',
@@ -39,6 +42,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'jantar-clevel',
     type: 'Evento de Networking',
     title: 'Jantar Exclusivo com C-Levels',
     description: 'Acesso a um jantar privado com 5 executivos C-level do setor financeiro para discussão de tendências e parcerias. Apenas 3 vagas disponíveis.',
@@ -49,6 +53,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'leilao-relogio-raro',
     type: 'Leilão de Item Raro',
     title: 'Leilão de Relógio de Luxo Vintage',
     description: 'Modelo Patek Philippe Ref. 2499, um dos relógios mais cobiçados do mundo. Em perfeito estado de conservação, com documentação completa.',
@@ -59,6 +64,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'arte-abaporu',
     type: 'Ativo de Luxo',
     title: 'Obra de Arte - "Abaporu" de Tarsila do Amaral',
     description: 'Oportunidade única de adquirir uma das obras mais icônicas da arte brasileira. Documentação e proveniência impecáveis.',
@@ -69,6 +75,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'lote-esmeraldas-colombia',
     type: 'Venda de Ativo',
     title: 'Lote de Esmeraldas Certificadas',
     description: 'Conjunto de 5 esmeraldas colombianas com certificação GIA, totalizando 12 quilates. Pedras de alta qualidade, ideais para joalheria de luxo ou investimento.',
@@ -79,6 +86,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'holding-agro',
     type: 'Participação em Empresa',
     title: 'Cota de Participação em Holding de Agronegócio',
     description: 'Adquira 5% de uma holding com fazendas produtivas e tecnologia de ponta. Operação lucrativa e consolidada no mercado.',
@@ -89,6 +97,7 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    id: 'frota-executiva-bh',
     type: 'Repasse',
     title: 'Repasse de Frota de Carros Executivos',
     description: 'Lote com 8 veículos sedan (Mercedes e BMW) com baixa quilometragem, ano 2022/23. Ideal para empresas de locação ou transporte executivo.',
@@ -136,8 +145,8 @@ export default function OpportunitiesPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {mockOpportunities.map((opp, index) => (
-          <OpportunityCard key={index} opportunity={opp} />
+        {mockOpportunities.map((opp) => (
+          <OpportunityCard key={opp.id} opportunity={opp} />
         ))}
       </div>
     </div>

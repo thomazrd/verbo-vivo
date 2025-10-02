@@ -84,8 +84,13 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     });
 
     useEffect(() => {
-        if (!user || authLoading) return;
+        if (authLoading) return; // Wait for authentication to resolve
+        if (!user) {
+            router.replace('/login'); // Redirect if not logged in
+            return;
+        };
         
+        setIsLoading(true);
         const auctionRef = doc(db, 'auctions', auctionId);
         const unsubAuction = onSnapshot(auctionRef, (docSnap) => {
             if (docSnap.exists() /* && user is allowed to see this */) {
@@ -109,7 +114,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
             unsubBids();
         };
 
-    }, [auctionId, user, form, authLoading]);
+    }, [auctionId, user, form, authLoading, router]);
 
     const onSubmit = async (values: z.infer<typeof bidSchema>) => {
         if (!user || !userProfile || !auction) return;

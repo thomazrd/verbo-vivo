@@ -7,7 +7,7 @@ import { WelcomeHeader } from "@/components/home/WelcomeHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle, CalendarPlus, Gavel, Presentation, Target, Landmark, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import Link from "next/link";
 
 interface Feature {

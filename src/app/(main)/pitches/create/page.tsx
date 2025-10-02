@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Video } from 'lucide-react';
 
 const pitchFormSchema = z.object({
   title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
@@ -24,6 +24,7 @@ const pitchFormSchema = z.object({
   description: z.string().min(50, 'A descrição precisa ter pelo menos 50 caracteres.'),
   investmentSought: z.coerce.number().min(1, 'O valor deve ser positivo.'),
   equityOffered: z.coerce.number().min(0).max(100, 'A porcentagem deve ser entre 0 e 100.'),
+  videoUrl: z.string().url("Por favor, insira uma URL de vídeo válida.").optional().or(z.literal('')),
 });
 
 type PitchFormValues = z.infer<typeof pitchFormSchema>;
@@ -42,6 +43,7 @@ export default function CreatePitchPage() {
             description: '',
             investmentSought: 0,
             equityOffered: 0,
+            videoUrl: '',
         },
     });
 
@@ -127,6 +129,13 @@ export default function CreatePitchPage() {
                                     </FormItem>
                                 )}/>
                             </div>
+                            <FormField control={form.control} name="videoUrl" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="flex items-center gap-2"><Video className="h-4 w-4"/> Vídeo do Pitch (Opcional)</FormLabel>
+                                    <FormControl><Input placeholder="https://www.youtube.com/watch?v=..." {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
                             <div className="flex justify-end pt-4">
                                 <Button type="submit" size="lg" disabled={isSaving}>
                                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

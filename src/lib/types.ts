@@ -26,6 +26,7 @@ export interface Pitch {
   sector: string;
   investmentSought: number;
   equityOffered: number;
+  videoUrl?: string | null;
   creatorId: string;
   creatorName: string;
   creatorPhotoURL: string | null;

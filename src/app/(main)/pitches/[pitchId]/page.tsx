@@ -10,10 +10,17 @@ import type { Pitch } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, ArrowLeft, MessageSquare, DollarSign, Percent, Briefcase } from 'lucide-react';
+import { Loader2, ArrowLeft, MessageSquare, DollarSign, Percent, Briefcase, Video } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { CustomYoutubePlayer } from '@/components/common/CustomYoutubePlayer';
+
+function getYoutubeVideoId(url: string): string | null {
+  const regex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = url.match(regex);
+  return match ? match[1] : null;
+}
 
 // Placeholder para o chat
 function PitchChatPlaceholder() {
@@ -91,6 +98,8 @@ export default function PitchDetailPage() {
             currency: 'BRL',
         }).format(value);
     }
+    
+    const videoId = pitch.videoUrl ? getYoutubeVideoId(pitch.videoUrl) : null;
 
     return (
         <div className="container mx-auto max-w-4xl py-8 px-4">
@@ -104,6 +113,17 @@ export default function PitchDetailPage() {
             </div>
 
             <div className="space-y-8">
+                {videoId && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Video className="h-5 w-5"/> Vídeo Pitch</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                           <CustomYoutubePlayer videoId={videoId} />
+                        </CardContent>
+                    </Card>
+                )}
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Resumo da Oportunidade</CardTitle>

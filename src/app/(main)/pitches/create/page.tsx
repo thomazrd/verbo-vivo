@@ -1,22 +1,24 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useAuth } from '@/hooks/use-auth';
-import { db } from '@/lib/firebase';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db, storage } from '@/lib/firebase';
+import { addDoc, collection, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { v4 as uuidv4 } from 'uuid';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Video } from 'lucide-react';
+import { Loader2, ArrowLeft, Video, UploadCloud, Paperclip, X } from 'lucide-react';
 
 const pitchFormSchema = z.object({
   title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
@@ -34,6 +36,8 @@ export default function CreatePitchPage() {
     const { toast } = useToast();
     const router = useRouter();
     const [isSaving, setIsSaving] = useState(false);
+    const [documentFiles, setDocumentFiles] = useState<File[]>([]);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const form = useForm<PitchFormValues>({
         resolver: zodResolver(pitchFormSchema),
@@ -47,6 +51,16 @@ export default function CreatePitchPage() {
         },
     });
 
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files) {
+            setDocumentFiles(prev => [...prev, ...Array.from(event.target.files!)]);
+        }
+    };
+
+    const removeFile = (index: number) => {
+        setDocumentFiles(prev => prev.filter((_, i) => i !== index));
+    }
+
     const onSubmit = async (values: PitchFormValues) => {
         if (!user || !userProfile) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Você precisa estar logado para criar um pitch.' });
@@ -54,8 +68,20 @@ export default function CreatePitchPage() {
         }
         setIsSaving(true);
         try {
+            const pitchDocRef = doc(collection(db, 'pitches'));
+            
+            const documentUrls = await Promise.all(
+                documentFiles.map(async (file) => {
+                    const storagePath = `pitches/${pitchDocRef.id}/${uuidv4()}-${file.name}`;
+                    const storageRef = ref(storage, storagePath);
+                    await uploadBytes(storageRef, file);
+                    return getDownloadURL(storageRef);
+                })
+            );
+
             await addDoc(collection(db, 'pitches'), {
                 ...values,
+                documentUrls,
                 creatorId: user.uid,
                 creatorName: userProfile.displayName,
                 creatorPhotoURL: userProfile.photoURL,
@@ -136,6 +162,34 @@ export default function CreatePitchPage() {
                                     <FormMessage />
                                 </FormItem>
                             )}/>
+                            <div>
+                                <FormLabel className="flex items-center gap-2 mb-2"><Paperclip className="h-4 w-4"/> Anexar Documentos (Opcional)</FormLabel>
+                                <FormControl>
+                                    <>
+                                        <input 
+                                            type="file" 
+                                            multiple 
+                                            ref={fileInputRef} 
+                                            onChange={handleFileChange} 
+                                            className="hidden" 
+                                        />
+                                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                                            <UploadCloud className="mr-2 h-4 w-4" />
+                                            Selecionar Arquivos
+                                        </Button>
+                                    </>
+                                </FormControl>
+                                <div className="mt-4 space-y-2">
+                                    {documentFiles.map((file, index) => (
+                                        <div key={index} className="flex items-center justify-between p-2 border rounded-md bg-muted/50">
+                                            <span className="text-sm text-muted-foreground truncate">{file.name}</span>
+                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(index)}>
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                             <div className="flex justify-end pt-4">
                                 <Button type="submit" size="lg" disabled={isSaving}>
                                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -149,3 +203,5 @@ export default function CreatePitchPage() {
         </div>
     )
 }
+
+  

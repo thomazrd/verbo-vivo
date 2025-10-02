@@ -27,6 +27,7 @@ export interface Pitch {
   investmentSought: number;
   equityOffered: number;
   videoUrl?: string | null;
+  documentUrls?: string[];
   creatorId: string;
   creatorName: string;
   creatorPhotoURL: string | null;
@@ -746,3 +747,5 @@ export interface MissionLog {
   completedAt: Timestamp;
   feeling: MissionFeeling;
 }
+
+  

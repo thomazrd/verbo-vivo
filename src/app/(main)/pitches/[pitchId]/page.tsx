@@ -10,7 +10,7 @@ import type { Pitch } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, ArrowLeft, MessageSquare, DollarSign, Percent, Briefcase, Video } from 'lucide-react';
+import { Loader2, ArrowLeft, MessageSquare, DollarSign, Percent, Briefcase, Video, Paperclip, Download } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -170,8 +170,32 @@ export default function PitchDetailPage() {
                     </CardContent>
                 </Card>
 
+                {pitch.documentUrls && pitch.documentUrls.length > 0 && (
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Paperclip className="h-5 w-5"/> Documentos Anexados</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                           {pitch.documentUrls.map((url, index) => (
+                               <a 
+                                href={url} 
+                                target="_blank" 
+                                rel="noopener noreferrer" 
+                                key={index} 
+                                className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors"
+                               >
+                                   <span className="truncate text-sm text-primary">Documento Anexo {index + 1}</span>
+                                   <Download className="h-4 w-4 text-muted-foreground" />
+                               </a>
+                           ))}
+                        </CardContent>
+                    </Card>
+                )}
+
                 <PitchChatPlaceholder />
             </div>
         </div>
     );
 }
+
+  

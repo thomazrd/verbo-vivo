@@ -22,6 +22,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter }
 import { CustomYoutubePlayer } from "@/components/common/CustomYoutubePlayer";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 const bidSchema = z.object({
   amount: z.coerce.number().positive("O lance deve ser um valor positivo."),
@@ -171,6 +172,12 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     });
 
     useEffect(() => {
+        if (authLoading) return;
+        if (!user) {
+            router.replace('/login');
+            return;
+        }
+
         setIsLoading(true);
         const opportunity = mockOpportunities.find(opp => opp.id === auctionId);
         
@@ -189,7 +196,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
         // Simulate loading time
         setTimeout(() => setIsLoading(false), 500);
 
-    }, [auctionId, form]);
+    }, [auctionId, authLoading, user, router, form]);
 
     const onSubmit = async (values: z.infer<typeof bidSchema>) => {
         if (!user || !userProfile || !auction) return;
@@ -279,24 +286,31 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                     <Card>
                         <CardHeader><CardTitle>Dar um Lance</CardTitle></CardHeader>
                         <CardContent>
-                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-                                 <FormField
-                                    control={form.control}
-                                    name="amount"
-                                    render={({ field }) => (
-                                        <Input 
-                                            type="number" 
-                                            step="any"
-                                            {...field}
-                                            className="h-12 text-lg"
-                                        />
-                                    )}
-                                 />
-                                <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-                                    {isSubmitting ? <Loader2 className="animate-spin mr-2"/> : <Gavel className="mr-2 h-5 w-5"/>}
-                                    Dar Lance
-                                </Button>
-                            </form>
+                             <Form {...form}>
+                                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+                                    <FormField
+                                        control={form.control}
+                                        name="amount"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormControl>
+                                                    <Input 
+                                                        type="number" 
+                                                        step="any"
+                                                        {...field}
+                                                        className="h-12 text-lg"
+                                                    />
+                                                </FormControl>
+                                                <FormMessage/>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                                        {isSubmitting ? <Loader2 className="animate-spin mr-2"/> : <Gavel className="mr-2 h-5 w-5"/>}
+                                        Dar Lance
+                                    </Button>
+                                </form>
+                            </Form>
                         </CardContent>
                     </Card>
                      <Card>

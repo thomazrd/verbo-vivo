@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -84,16 +83,18 @@ const findPath = (startId: string, endId: string, network: Record<string, Node>)
 
 function PathNode({ node, isFirst, isLast }: { node: Node, isFirst?: boolean, isLast?: boolean }) {
   return (
-    <div className="flex flex-col items-center text-center">
-      <Avatar className="w-20 h-20 border-4 border-background ring-4 ring-primary">
-        <AvatarImage src={node.avatar} alt={node.name} />
-        <AvatarFallback className="text-xl">{node.name.charAt(0)}</AvatarFallback>
-      </Avatar>
-      <p className="font-bold mt-2 text-base text-foreground">{node.name}</p>
-      <p className="text-sm text-muted-foreground">{node.title}</p>
-       {isFirst && <Badge variant="secondary" className="mt-2">Você</Badge>}
-       {isLast && <Badge variant="default" className="mt-2">Alvo</Badge>}
-    </div>
+    <Card className="w-full sm:w-48 text-center shrink-0 border-primary/20 hover:shadow-primary/10 hover:shadow-lg transition-shadow">
+      <CardContent className="p-4">
+        <Avatar className="w-20 h-20 border-4 border-background ring-2 ring-primary mx-auto">
+            <AvatarImage src={node.avatar} alt={node.name} />
+            <AvatarFallback className="text-xl">{node.name.charAt(0)}</AvatarFallback>
+        </Avatar>
+        <p className="font-bold mt-3 text-base text-foreground truncate">{node.name}</p>
+        <p className="text-sm text-muted-foreground truncate">{node.title}</p>
+         {isFirst && <Badge variant="secondary" className="mt-2">Você</Badge>}
+         {isLast && <Badge variant="default" className="mt-2">Alvo</Badge>}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -101,14 +102,16 @@ function PathConnector() {
     return (
         <>
             {/* Mobile Vertical Connector */}
-            <div className="md:hidden flex flex-col items-center justify-center my-4 h-16">
-                <ArrowDown className="h-6 w-6 text-muted-foreground/50"/>
+            <div className="md:hidden flex items-center justify-center my-2 h-12 w-full">
+                <div className="w-px h-full bg-border relative">
+                    <ArrowDown className="h-4 w-4 text-muted-foreground absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card p-0.5 rounded-full"/>
+                </div>
             </div>
             {/* Desktop Horizontal Connector */}
             <div className="hidden md:flex flex-1 items-center justify-center mx-4">
-                 <div className="w-full h-0.5 bg-border relative">
+                 <div className="w-full h-px bg-border relative">
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2">
-                        <ArrowRight className="h-5 w-5 text-muted-foreground/70" />
+                       <ArrowRight className="h-5 w-5 text-muted-foreground/70" />
                     </div>
                 </div>
             </div>
@@ -193,7 +196,7 @@ export default function NetworkGraphPage() {
             animate={{ opacity: 1, y: 0 }}
             className="mt-12"
           >
-            <Card>
+            <Card className="bg-card/50">
                 <CardHeader>
                     <CardTitle>Seu Caminho até {targetName}</CardTitle>
                     <CardDescription>

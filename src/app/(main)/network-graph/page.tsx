@@ -6,9 +6,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2, Link as LinkIcon, Share2 } from 'lucide-react';
+import { Search, Loader2, Link as LinkIcon, Share2, ArrowDown, ArrowRight } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 // --- Mock Data ---
 type Node = {
@@ -19,7 +20,6 @@ type Node = {
     connections: string[];
 }
 
-// Updated complex network
 const mockNetwork: Record<string, Node> = {
   'user': {
     id: 'user',
@@ -84,17 +84,36 @@ const findPath = (startId: string, endId: string, network: Record<string, Node>)
 
 function PathNode({ node, isFirst, isLast }: { node: Node, isFirst?: boolean, isLast?: boolean }) {
   return (
-    <div className="flex flex-col items-center">
-      <Avatar className="w-16 h-16 border-4 border-background ring-2 ring-primary">
+    <div className="flex flex-col items-center text-center">
+      <Avatar className="w-20 h-20 border-4 border-background ring-4 ring-primary">
         <AvatarImage src={node.avatar} alt={node.name} />
-        <AvatarFallback>{node.name.charAt(0)}</AvatarFallback>
+        <AvatarFallback className="text-xl">{node.name.charAt(0)}</AvatarFallback>
       </Avatar>
-      <p className="font-bold mt-2 text-sm text-foreground">{node.name}</p>
-      <p className="text-xs text-muted-foreground">{node.title}</p>
+      <p className="font-bold mt-2 text-base text-foreground">{node.name}</p>
+      <p className="text-sm text-muted-foreground">{node.title}</p>
        {isFirst && <Badge variant="secondary" className="mt-2">Você</Badge>}
        {isLast && <Badge variant="default" className="mt-2">Alvo</Badge>}
     </div>
   );
+}
+
+function PathConnector() {
+    return (
+        <>
+            {/* Mobile Vertical Connector */}
+            <div className="md:hidden flex flex-col items-center justify-center my-4 h-16">
+                <ArrowDown className="h-6 w-6 text-muted-foreground/50"/>
+            </div>
+            {/* Desktop Horizontal Connector */}
+            <div className="hidden md:flex flex-1 items-center justify-center mx-4">
+                 <div className="w-full h-0.5 bg-border relative">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2">
+                        <ArrowRight className="h-5 w-5 text-muted-foreground/70" />
+                    </div>
+                </div>
+            </div>
+        </>
+    )
 }
 
 
@@ -131,7 +150,7 @@ export default function NetworkGraphPage() {
   const targetName = path ? path[path.length - 1].name : searchedTerm;
 
   return (
-    <div className="container mx-auto max-w-4xl py-8 px-4">
+    <div className="container mx-auto max-w-6xl py-8 px-4">
       <div className="text-center mb-8">
         <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
             <Share2 className="h-8 w-8 text-primary" />
@@ -142,7 +161,7 @@ export default function NetworkGraphPage() {
         </p>
       </div>
 
-      <Card>
+      <Card className="max-w-2xl mx-auto">
         <CardContent className="p-4">
           <form onSubmit={handleSearch} className="flex items-start gap-2">
             <div className="relative flex-1">
@@ -172,30 +191,21 @@ export default function NetworkGraphPage() {
             key="path"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-8"
+            className="mt-12"
           >
             <Card>
                 <CardHeader>
-                    <CardTitle>Caminho até {targetName}</CardTitle>
+                    <CardTitle>Seu Caminho até {targetName}</CardTitle>
                     <CardDescription>
                         Este é o caminho mais curto encontrado em sua rede para chegar ao seu contato-alvo.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex items-center justify-center space-x-2 md:space-x-4 p-4 overflow-x-auto">
+                    <div className="flex flex-col md:flex-row items-center justify-center p-4">
                         {path.map((node, index) => (
-                        <div key={node.id} className="flex items-center">
+                        <div key={node.id} className="flex flex-col md:flex-row items-center w-full md:w-auto">
                             <PathNode node={node} isFirst={index === 0} isLast={index === path.length - 1} />
-                            {index < path.length - 1 && (
-                            <div className="flex-1 flex flex-col items-center justify-center min-w-[50px] md:min-w-[100px]">
-                                <div className="w-full h-0.5 bg-border relative">
-                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-1">
-                                        <LinkIcon className="h-4 w-4 text-muted-foreground" />
-                                    </div>
-                                </div>
-                                <span className="text-xs text-muted-foreground mt-1">Conexão</span>
-                            </div>
-                            )}
+                            {index < path.length - 1 && <PathConnector />}
                         </div>
                         ))}
                     </div>

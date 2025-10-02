@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -5,18 +6,26 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, User, Link as LinkIcon, ChevronRight, Share2 } from 'lucide-react';
+import { Search, Loader2, Link as LinkIcon, Share2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
 // --- Mock Data ---
-const mockNetwork = {
-  'Elon Musk': {
-    id: 'elon',
-    name: 'Elon Musk',
-    title: 'CEO, SpaceX & Tesla',
-    avatar: 'https://placehold.co/100x100/A78BFA/FFFFFF/png?text=EM',
-    connections: ['carlos', 'sofia'],
+type Node = {
+    id: string;
+    name: string;
+    title: string;
+    avatar: string;
+    connections: string[];
+}
+
+const mockNetwork: Record<string, Node> = {
+  'user': {
+    id: 'user',
+    name: 'Você',
+    title: 'Negociador',
+    avatar: 'https://placehold.co/100x100/34D399/FFFFFF/png?text=VC',
+    connections: ['carlos'],
   },
   'carlos': {
     id: 'carlos',
@@ -30,24 +39,17 @@ const mockNetwork = {
     name: 'Sofia Vergara',
     title: 'VC Partner',
     avatar: 'https://placehold.co/100x100/60A5FA/FFFFFF/png?text=SV',
-    connections: ['elon'],
+    connections: ['carlos', 'elon'],
   },
-  'user': {
-    id: 'user',
-    name: 'Você',
-    title: 'Negociador',
-    avatar: 'https://placehold.co/100x100/34D399/FFFFFF/png?text=VC',
-    connections: ['carlos'],
+  'elon': {
+    id: 'elon',
+    name: 'Elon Musk',
+    title: 'CEO, SpaceX & Tesla',
+    avatar: 'https://placehold.co/100x100/A78BFA/FFFFFF/png?text=EM',
+    connections: ['carlos', 'sofia'],
   },
 };
 
-type Node = {
-    id: string;
-    name: string;
-    title: string;
-    avatar: string;
-    connections: string[];
-}
 
 const findPath = (startId: string, endId: string, network: Record<string, Node>): Node[] | null => {
     if (startId === endId) return [network[startId]];
@@ -90,28 +92,35 @@ function PathNode({ node, isFirst, isLast }: { node: Node, isFirst?: boolean, is
 
 export default function NetworkGraphPage() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [target, setTarget] = useState<Node | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  const path = useMemo(() => {
-    if (!target) return null;
-    return findPath('user', target.id, mockNetwork as Record<string, Node>);
-  }, [target]);
+  const [path, setPath] = useState<Node[] | null>(null);
+  const [searchedTerm, setSearchedTerm] = useState<string>("");
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) return;
     
     setIsLoading(true);
-    // Simulate API call
+    setPath(null);
+    setSearchedTerm(searchTerm.trim());
+
     setTimeout(() => {
-      const found = Object.values(mockNetwork).find(
-        (node) => node.name.toLowerCase() === searchTerm.trim().toLowerCase()
+      const normalizedSearch = searchTerm.trim().toLowerCase();
+      const targetNode = Object.values(mockNetwork).find(
+        (node) => node.name.toLowerCase() === normalizedSearch
       );
-      setTarget(found || null);
+      
+      if (targetNode) {
+          const foundPath = findPath('user', targetNode.id, mockNetwork);
+          setPath(foundPath);
+      } else {
+          setPath(null);
+      }
       setIsLoading(false);
     }, 1000);
   };
+  
+  const targetName = path ? path[path.length - 1].name : searchedTerm;
 
   return (
     <div className="container mx-auto max-w-4xl py-8 px-4">
@@ -150,7 +159,7 @@ export default function NetworkGraphPage() {
                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/>
                  <p className="mt-2 text-muted-foreground">Analisando conexões...</p>
             </motion.div>
-        ) : target && path ? (
+        ) : path ? (
           <motion.div
             key="path"
             initial={{ opacity: 0, y: 20 }}
@@ -159,7 +168,7 @@ export default function NetworkGraphPage() {
           >
             <Card>
                 <CardHeader>
-                    <CardTitle>Caminho até {target.name}</CardTitle>
+                    <CardTitle>Caminho até {targetName}</CardTitle>
                     <CardDescription>
                         Este é o caminho mais curto encontrado em sua rede para chegar ao seu contato-alvo.
                     </CardDescription>
@@ -185,9 +194,9 @@ export default function NetworkGraphPage() {
                 </CardContent>
             </Card>
           </motion.div>
-        ) : target === null && searchTerm ? (
+        ) : searchedTerm && !path ? (
              <motion.div key="not-found" className="text-center py-12">
-                 <p className="text-muted-foreground">Nenhum caminho encontrado para "{searchTerm}" em sua rede.</p>
+                 <p className="text-muted-foreground">Nenhum caminho encontrado para "{searchedTerm}" em sua rede.</p>
             </motion.div>
         ) : null}
       </AnimatePresence>

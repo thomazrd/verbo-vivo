@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Search, Loader2, ArrowRight, ArrowDown, Share2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -203,14 +205,17 @@ export default function NetworkGraphPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex flex-col md:flex-row items-center justify-center p-4">
-                        {path.map((node, index) => (
-                        <div key={node.id} className="flex flex-col md:flex-row items-center w-full md:w-auto">
-                            <PathNode node={node} isFirst={index === 0} isLast={index === path.length - 1} />
-                            {index < path.length - 1 && <PathConnector />}
+                    <ScrollArea>
+                        <div className="flex flex-col md:flex-row items-center p-4 min-w-max">
+                            {path.map((node, index) => (
+                            <div key={node.id} className="flex flex-col md:flex-row items-center w-full md:w-auto">
+                                <PathNode node={node} isFirst={index === 0} isLast={index === path.length - 1} />
+                                {index < path.length - 1 && <PathConnector />}
+                            </div>
+                            ))}
                         </div>
-                        ))}
-                    </div>
+                        <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
                 </CardContent>
             </Card>
           </motion.div>
@@ -223,3 +228,4 @@ export default function NetworkGraphPage() {
     </div>
   );
 }
+

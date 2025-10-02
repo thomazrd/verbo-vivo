@@ -1,0 +1,142 @@
+
+"use client";
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { useAuth } from '@/hooks/use-auth';
+import { db } from '@/lib/firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Loader2, ArrowLeft } from 'lucide-react';
+
+const pitchFormSchema = z.object({
+  title: z.string().min(5, 'O título deve ter pelo menos 5 caracteres.'),
+  sector: z.string().min(2, 'O setor é obrigatório.'),
+  description: z.string().min(50, 'A descrição precisa ter pelo menos 50 caracteres.'),
+  investmentSought: z.coerce.number().min(1, 'O valor deve ser positivo.'),
+  equityOffered: z.coerce.number().min(0).max(100, 'A porcentagem deve ser entre 0 e 100.'),
+});
+
+type PitchFormValues = z.infer<typeof pitchFormSchema>;
+
+export default function CreatePitchPage() {
+    const { user, userProfile } = useAuth();
+    const { toast } = useToast();
+    const router = useRouter();
+    const [isSaving, setIsSaving] = useState(false);
+
+    const form = useForm<PitchFormValues>({
+        resolver: zodResolver(pitchFormSchema),
+        defaultValues: {
+            title: '',
+            sector: '',
+            description: '',
+            investmentSought: 0,
+            equityOffered: 0,
+        },
+    });
+
+    const onSubmit = async (values: PitchFormValues) => {
+        if (!user || !userProfile) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'Você precisa estar logado para criar um pitch.' });
+            return;
+        }
+        setIsSaving(true);
+        try {
+            await addDoc(collection(db, 'pitches'), {
+                ...values,
+                creatorId: user.uid,
+                creatorName: userProfile.displayName,
+                creatorPhotoURL: userProfile.photoURL,
+                createdAt: serverTimestamp(),
+                status: 'ACTIVE',
+            });
+            toast({ title: 'Sucesso!', description: 'Seu pitch foi publicado.' });
+            router.push('/pitches');
+        } catch (error) {
+            console.error('Error creating pitch:', error);
+            toast({ variant: 'destructive', title: 'Erro ao Salvar', description: 'Não foi possível criar seu pitch.' });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <div className="container mx-auto max-w-3xl py-8 px-4">
+            <div className="flex items-center gap-4 mb-8">
+                <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => router.push('/pitches')}>
+                    <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Cadastrar Pitch</h1>
+                    <p className="text-muted-foreground">Apresente sua oportunidade para a rede.</p>
+                </div>
+            </div>
+            
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Detalhes da Proposta</CardTitle>
+                            <CardDescription>Preencha as informações abaixo com clareza e objetividade.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <FormField control={form.control} name="title" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Título do Pitch</FormLabel>
+                                    <FormControl><Input placeholder="Ex: Plataforma SaaS para gestão de academias" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={form.control} name="sector" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Setor de Atuação</FormLabel>
+                                    <FormControl><Input placeholder="Ex: Tecnologia, Imobiliário, Agronegócio" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <FormField control={form.control} name="description" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Descrição Detalhada do Negócio</FormLabel>
+                                    <FormControl><Textarea placeholder="Descreva o problema, a solução, o mercado e o diferencial do seu negócio." className="min-h-[150px]" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <div className="grid md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="investmentSought" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Investimento Desejado (R$)</FormLabel>
+                                        <FormControl><Input type="number" placeholder="500000" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="equityOffered" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Equity Oferecido (%)</FormLabel>
+                                        <FormControl><Input type="number" placeholder="10" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                            </div>
+                            <div className="flex justify-end pt-4">
+                                <Button type="submit" size="lg" disabled={isSaving}>
+                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Publicar Pitch
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </form>
+            </Form>
+        </div>
+    )
+}

@@ -19,6 +19,21 @@ export interface Message {
   history?: { role: string, parts: { text: string }[] }[]; // Adicionado para o histórico
 }
 
+export interface Pitch {
+  id: string;
+  title: string;
+  description: string;
+  sector: string;
+  investmentSought: number;
+  equityOffered: number;
+  creatorId: string;
+  creatorName: string;
+  creatorPhotoURL: string | null;
+  createdAt: Timestamp;
+  status: 'ACTIVE' | 'FUNDED' | 'CLOSED';
+}
+
+
 export interface Task {
   day: number;
   verseReference: string;
@@ -730,5 +745,3 @@ export interface MissionLog {
   completedAt: Timestamp;
   feeling: MissionFeeling;
 }
-
-    

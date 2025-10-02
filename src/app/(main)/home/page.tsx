@@ -22,19 +22,19 @@ const features: Feature[] = [
     icon: Target,
     title: "Acessar Oportunidades",
     description: "Explore um feed curado de negócios, investimentos e parcerias estratégicas.",
-    linkTo: "/home",
+    linkTo: "/opportunities",
   },
   {
     icon: Gavel,
     title: "Leilão Online",
     description: "Crie ou participe de leilões exclusivos para negociar ativos de alto valor com segurança e transparência.",
-    linkTo: "/home",
+    linkTo: "/auctions/dashboard",
   },
   {
     icon: Presentation,
     title: "Cadastrar Pitch de Vendas",
     description: "Apresente sua proposta de negócio ou produto para uma rede qualificada de investidores e parceiros.",
-    linkTo: "/home",
+    linkTo: "/pitches/create",
   },
   {
     icon: Landmark,
@@ -46,7 +46,7 @@ const features: Feature[] = [
     icon: CalendarPlus,
     title: "Criar Eventos de Networking",
     description: "Organize encontros, masterminds e eventos exclusivos para expandir sua rede de influência.",
-    linkTo: "/home",
+    linkTo: "/events/create",
   },
 ];
 

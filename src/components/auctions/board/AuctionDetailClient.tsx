@@ -84,19 +84,27 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     });
 
     useEffect(() => {
-        if (authLoading) return; // Wait for authentication to resolve
-        if (!user) {
-            router.replace('/login'); // Redirect if not logged in
+        if (authLoading) {
+            // Aguarda a autenticação ser resolvida
             return;
-        };
+        }
+
+        if (!user) {
+            // Se não houver usuário após a verificação, redireciona
+            router.replace('/login');
+            return;
+        }
         
+        // Agora que temos certeza que há um usuário, iniciamos a busca dos dados.
         setIsLoading(true);
         const auctionRef = doc(db, 'auctions', auctionId);
         const unsubAuction = onSnapshot(auctionRef, (docSnap) => {
-            if (docSnap.exists() /* && user is allowed to see this */) {
+            if (docSnap.exists()) {
                 const data = { id: docSnap.id, ...docSnap.data() } as Auction;
                 setAuction(data);
-                form.setValue('amount', data.currentBid + 1);
+                if (data.currentBid) {
+                    form.setValue('amount', data.currentBid + 1);
+                }
             } else {
                 setAuction(null);
             }
@@ -114,7 +122,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
             unsubBids();
         };
 
-    }, [auctionId, user, form, authLoading, router]);
+    }, [auctionId, user, authLoading, router, form]);
 
     const onSubmit = async (values: z.infer<typeof bidSchema>) => {
         if (!user || !userProfile || !auction) return;

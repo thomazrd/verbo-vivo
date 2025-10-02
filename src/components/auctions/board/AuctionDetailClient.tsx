@@ -83,7 +83,9 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
       { label: 'Status', value: 'Aberto' }
-    ]
+    ],
+    // @ts-ignore - Adicionando imageUrl para o mock
+    imageUrl: 'https://placehold.co/800x600/334155/FFFFFF.png?text=Rel%C3%B3gio+Vintage'
   },
     {
     id: 'arte-abaporu',
@@ -124,7 +126,10 @@ function AuctionSkeleton() {
                 <Skeleton className="h-8 w-48" />
             </div>
             <div className="grid md:grid-cols-2 gap-6">
-                <Skeleton className="h-72 w-full" />
+                <div className="space-y-4">
+                    <Skeleton className="h-72 w-full" />
+                    <Skeleton className="h-48 w-full" />
+                </div>
                 <div className="space-y-4">
                     <Skeleton className="h-32 w-full" />
                     <Skeleton className="h-48 w-full" />
@@ -135,20 +140,38 @@ function AuctionSkeleton() {
 }
 
 function TimeLeft({ endsAt }: { endsAt: Timestamp }) {
-    const [timeLeft, setTimeLeft] = useState('');
+    const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
     useEffect(() => {
         const interval = setInterval(() => {
-            const distance = formatDistanceToNowStrict(endsAt.toDate(), { addSuffix: true, locale: ptBR });
-            setTimeLeft(distance);
+            const now = new Date();
+            const distance = endsAt.toDate().getTime() - now.getTime();
+
+            if (distance < 0) {
+                setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+                clearInterval(interval);
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            setTimeLeft({ days, hours, minutes, seconds });
         }, 1000);
+
         return () => clearInterval(interval);
     }, [endsAt]);
 
     return (
         <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
             <Timer className="h-4 w-4"/>
-            <span>Encerra {timeLeft}</span>
+            <div className="flex items-baseline gap-1 font-mono tracking-tight">
+                <span>{String(timeLeft.days).padStart(2, '0')}d</span>
+                <span>{String(timeLeft.hours).padStart(2, '0')}h</span>
+                <span>{String(timeLeft.minutes).padStart(2, '0')}m</span>
+                <span>{String(timeLeft.seconds).padStart(2, '0')}s</span>
+            </div>
         </div>
     );
 }
@@ -179,6 +202,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
         }
 
         setIsLoading(true);
+        // Find the opportunity from mock data, simulating a fetch
         const opportunity = mockOpportunities.find(opp => opp.id === auctionId);
         
         if(opportunity) {
@@ -187,7 +211,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                 currentBid: 1250000, // Mock current bid
                 endsAt: Timestamp.fromMillis(Date.now() + 3 * 24 * 60 * 60 * 1000), // Ends in 3 days
             }
-            setAuction(mockAuctionData);
+            setAuction(mockAuctionData as any);
             form.setValue('amount', mockAuctionData.currentBid + 1000);
         } else {
             setAuction(null);
@@ -201,10 +225,10 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     const onSubmit = async (values: z.infer<typeof bidSchema>) => {
         if (!user || !userProfile || !auction) return;
         
-        const currentBid = 1250000; // using mock value
+        const currentBid = (auction as any).currentBid; // using mock value
         
         if(values.amount <= currentBid) {
-            toast({ variant: 'destructive', title: 'Lance inválido', description: `Seu lance deve ser maior que ${currentBid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.` });
+            toast({ variant: 'destructive', title: 'Lance inválido', description: `Seu lance deve ser maior que ${formatCurrency(currentBid)}.` });
             return;
         }
 
@@ -221,6 +245,8 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
             createdAt: Timestamp.now(),
         };
         
+        // Update auction state locally for mock
+        setAuction(prev => prev ? ({...prev, currentBid: values.amount }) : null);
         setBids([newBid, ...bids]);
         
         toast({ title: "Lance realizado com sucesso!" });
@@ -238,6 +264,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
     }
 
     const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    const currentBidValue = (auction as any).currentBid || 0;
 
     return (
         <div className="p-4 sm:p-6 space-y-6">
@@ -254,8 +281,8 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
             <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                      {(auction as any).imageUrl && (
-                        <div className="aspect-video w-full relative overflow-hidden rounded-lg">
-                            <Image src={(auction as any).imageUrl} alt={auction.title} fill className="object-cover"/>
+                        <div className="aspect-video w-full relative overflow-hidden rounded-lg shadow-md">
+                            <Image src={(auction as any).imageUrl} alt={auction.title} fill className="object-cover" data-ai-hint="auction item"/>
                         </div>
                      )}
                      {videoId && (
@@ -280,7 +307,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                             <CardDescription>Lance atual</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-4xl font-bold">{formatCurrency((auction as any).currentBid)}</p>
+                            <p className="text-4xl font-bold">{formatCurrency(currentBidValue)}</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -297,6 +324,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                                                     <Input 
                                                         type="number" 
                                                         step="any"
+                                                        placeholder={`Maior que ${formatCurrency(currentBidValue)}`}
                                                         {...field}
                                                         className="h-12 text-lg"
                                                     />

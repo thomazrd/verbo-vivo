@@ -257,3 +257,5 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
         </div>
     );
 }
+
+    

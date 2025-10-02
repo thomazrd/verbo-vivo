@@ -163,16 +163,33 @@ function TimeLeft({ endsAt }: { endsAt: Timestamp }) {
         return () => clearInterval(interval);
     }, [endsAt]);
 
-    return (
-        <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
-            <Timer className="h-4 w-4"/>
-            <div className="flex items-baseline gap-1 font-mono tracking-tight">
-                <span>{String(timeLeft.days).padStart(2, '0')}d</span>
-                <span>{String(timeLeft.hours).padStart(2, '0')}h</span>
-                <span>{String(timeLeft.minutes).padStart(2, '0')}m</span>
-                <span>{String(timeLeft.seconds).padStart(2, '0')}s</span>
-            </div>
+    const timeUnit = (value: number, label: string) => (
+        <div className="flex flex-col items-center">
+            <span className="text-2xl md:text-3xl font-bold">{String(value).padStart(2, '0')}</span>
+            <span className="text-xs text-muted-foreground">{label}</span>
         </div>
+    );
+
+    return (
+        <Card className="border-destructive/30 bg-destructive/5">
+            <CardHeader className="p-3">
+                <CardTitle className="text-sm font-semibold text-destructive flex items-center gap-2">
+                    <Timer className="h-4 w-4" />
+                    Tempo Restante
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 pt-0">
+                <div className="flex justify-around items-baseline font-mono text-destructive">
+                    {timeUnit(timeLeft.days, 'dias')}
+                    <span className="text-2xl font-bold">:</span>
+                    {timeUnit(timeLeft.hours, 'horas')}
+                    <span className="text-2xl font-bold">:</span>
+                    {timeUnit(timeLeft.minutes, 'min')}
+                    <span className="text-2xl font-bold">:</span>
+                    {timeUnit(timeLeft.seconds, 'seg')}
+                </div>
+            </CardContent>
+        </Card>
     );
 }
 
@@ -274,7 +291,6 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                 </Button>
                 <div>
                     <h1 className="text-2xl font-bold truncate">{auction.title}</h1>
-                    {(auction as any).endsAt && <TimeLeft endsAt={(auction as any).endsAt} />}
                 </div>
             </header>
 
@@ -301,6 +317,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                      )}
                 </div>
                 <div className="space-y-4">
+                    {(auction as any).endsAt && <TimeLeft endsAt={(auction as any).endsAt} />}
                     <Card>
                         <CardHeader>
                             <CardTitle>Lances</CardTitle>
@@ -324,7 +341,7 @@ export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
                                                     <Input 
                                                         type="number" 
                                                         step="any"
-                                                        placeholder={`Maior que ${formatCurrency(currentBidValue)}`}
+                                                        placeholder={`> ${formatCurrency(currentBidValue)}`}
                                                         {...field}
                                                         className="h-12 text-lg"
                                                     />

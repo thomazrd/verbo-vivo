@@ -23,7 +23,10 @@ interface OpportunityCardProps {
 
 export function OpportunityCard({ opportunity }: OpportunityCardProps) {
   const { id, type, title, description, icon: Icon, details } = opportunity;
-  const link = `/opportunities/${id}`;
+  
+  // Conditionally set the link based on the opportunity type
+  const isAuction = type.toLowerCase().includes('leilão');
+  const link = isAuction ? `/auctions/board/${id}` : `/opportunities/${id}`;
 
   return (
     <Link href={link} className="group block h-full">

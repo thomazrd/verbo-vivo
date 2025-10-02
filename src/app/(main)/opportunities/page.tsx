@@ -4,7 +4,7 @@
 import { OpportunityCard, type Opportunity } from "@/components/opportunities/OpportunityCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter } from "lucide-react";
+import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory } from "lucide-react";
 
 
 const mockOpportunities: Opportunity[] = [
@@ -39,6 +39,16 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    type: 'Evento de Networking',
+    title: 'Jantar Exclusivo com C-Levels',
+    description: 'Acesso a um jantar privado com 5 executivos C-level do setor financeiro para discussão de tendências e parcerias. Apenas 3 vagas disponíveis.',
+    icon: CalendarCheck,
+    details: [
+      { label: 'Valor por Assento', value: 'R$ 25.000,00' },
+      { label: 'Data', value: '25/10/2024' }
+    ]
+  },
+  {
     type: 'Leilão de Item Raro',
     title: 'Leilão de Relógio de Luxo Vintage',
     description: 'Modelo Patek Philippe Ref. 2499, um dos relógios mais cobiçados do mundo. Em perfeito estado de conservação, com documentação completa.',
@@ -49,6 +59,16 @@ const mockOpportunities: Opportunity[] = [
     ]
   },
   {
+    type: 'Ativo de Luxo',
+    title: 'Obra de Arte - "Abaporu" de Tarsila do Amaral',
+    description: 'Oportunidade única de adquirir uma das obras mais icônicas da arte brasileira. Documentação e proveniência impecáveis.',
+    icon: Palette,
+    details: [
+      { label: 'Valor', value: 'Sob Consulta' },
+      { label: 'Tipo', value: 'Venda Direta' }
+    ]
+  },
+  {
     type: 'Venda de Ativo',
     title: 'Lote de Esmeraldas Certificadas',
     description: 'Conjunto de 5 esmeraldas colombianas com certificação GIA, totalizando 12 quilates. Pedras de alta qualidade, ideais para joalheria de luxo ou investimento.',
@@ -56,6 +76,16 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor', value: 'R$ 250.000,00' },
       { label: 'Origem', value: 'Colômbia' }
+    ]
+  },
+  {
+    type: 'Participação em Empresa',
+    title: 'Cota de Participação em Holding de Agronegócio',
+    description: 'Adquira 5% de uma holding com fazendas produtivas e tecnologia de ponta. Operação lucrativa e consolidada no mercado.',
+    icon: Factory,
+    details: [
+      { label: 'Investimento', value: 'R$ 12.000.000,00' },
+      { label: 'EBITDA (12M)', value: 'R$ 28.000.000,00' }
     ]
   },
   {
@@ -113,4 +143,3 @@ export default function OpportunitiesPage() {
     </div>
   );
 }
-

@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookMarked, Swords, Home, NotebookText } from "lucide-react";
+import { Home, Target, CalendarPlus, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
@@ -13,9 +13,9 @@ export function BottomNavBar() {
 
   const navItems = [
     { href: "/home", label: t('nav_home'), icon: Home },
-    { href: "/battle-plans", label: t('nav_training'), icon: Swords },
-    { href: "/bible", label: t('nav_bible_reader'), icon: BookMarked },
-    { href: "/journal", label: t('nav_journal'), icon: NotebookText },
+    { href: "/opportunities", label: 'Oportunidades', icon: Target },
+    { href: "/events", label: 'Eventos', icon: CalendarPlus },
+    { href: "/auctions/dashboard", label: 'Leilões', icon: Gavel },
   ];
 
   return (

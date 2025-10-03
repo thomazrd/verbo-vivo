@@ -1,0 +1,236 @@
+"use client";
+
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Loader2, Video, Camera, Mic, Play, Pause, Send, Redo } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+
+type RecordingState = 'idle' | 'permission' | 'recording' | 'preview' | 'submitting' | 'submitted' | 'error';
+
+export default function RecordRecommendationPage() {
+  const { toast } = useToast();
+  const [recordingState, setRecordingState] = useState<RecordingState>('idle');
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+
+  const getCameraPermission = useCallback(async () => {
+      setRecordingState('permission');
+      if (hasCameraPermission) {
+          setRecordingState('idle');
+          return;
+      };
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+        }
+        setHasCameraPermission(true);
+        setRecordingState('idle');
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        setRecordingState('error');
+        toast({
+          variant: 'destructive',
+          title: 'Acesso à Câmera Negado',
+          description: 'Por favor, habilite as permissões de câmera e microfone em seu navegador.',
+        });
+      }
+  }, [hasCameraPermission, toast]);
+
+  useEffect(() => {
+    getCameraPermission();
+    return () => {
+        // Stop stream when component unmounts
+        const stream = videoRef.current?.srcObject as MediaStream;
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, [getCameraPermission]);
+
+  const startRecording = () => {
+    if (recordingState !== 'idle' || !videoRef.current?.srcObject) return;
+
+    setCountdown(3);
+    const countdownInterval = setInterval(() => {
+        setCountdown(prev => (prev !== null && prev > 1) ? prev - 1 : null);
+    }, 1000);
+    
+    setTimeout(() => {
+        clearInterval(countdownInterval);
+        setCountdown(null);
+        setRecordingState('recording');
+        recordedChunksRef.current = [];
+        const stream = videoRef.current!.srcObject as MediaStream;
+        mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        
+        mediaRecorderRef.current.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                recordedChunksRef.current.push(event.data);
+            }
+        };
+
+        mediaRecorderRef.current.onstop = () => {
+            const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            setRecordedVideoUrl(url);
+            setRecordingState('preview');
+        };
+
+        mediaRecorderRef.current.start();
+    }, 3000);
+  };
+
+  const stopRecording = () => {
+    if (recordingState !== 'recording' || !mediaRecorderRef.current) return;
+    mediaRecorderRef.current.stop();
+  };
+
+  const handleRetake = () => {
+    if (recordedVideoUrl) {
+      URL.revokeObjectURL(recordedVideoUrl);
+    }
+    setRecordedVideoUrl(null);
+    setRecordingState('idle');
+  };
+
+  const handleSubmit = async () => {
+    if (recordingState !== 'preview' || !recordedVideoUrl) return;
+    setRecordingState('submitting');
+    
+    // Simulate upload/submission
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    setRecordingState('submitted');
+     toast({
+        title: 'Recomendação Enviada!',
+        description: 'Obrigado por compartilhar seu testemunho.',
+    });
+  };
+  
+  const renderContent = () => {
+      switch(recordingState) {
+          case 'permission':
+              return <Loader2 className="h-10 w-10 animate-spin text-primary"/>
+          case 'error':
+              return (
+                 <Alert variant="destructive">
+                    <Camera className="h-4 w-4" />
+                    <AlertTitle>Erro de Permissão</AlertTitle>
+                    <AlertDescription>
+                        Não foi possível acessar sua câmera. Verifique as permissões do seu navegador e recarregue a página.
+                    </AlertDescription>
+                </Alert>
+              )
+           case 'preview':
+              return (
+                  <video src={recordedVideoUrl || ''} className="w-full aspect-video rounded-md bg-black" controls autoPlay loop />
+              )
+          case 'submitted':
+              return (
+                  <div className="w-full aspect-video rounded-md bg-green-50 flex items-center justify-center text-center p-4">
+                      <div>
+                        <h2 className="text-xl font-bold text-green-700">Recomendação Enviada com Sucesso!</h2>
+                        <p className="text-green-600 mt-2">Agradecemos sua contribuição para fortalecer nossa rede de confiança.</p>
+                      </div>
+                  </div>
+              )
+          default:
+              return (
+                  <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
+                      <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                      {countdown !== null && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                            <span className="text-8xl font-bold text-white drop-shadow-lg animate-ping">{countdown}</span>
+                        </div>
+                      )}
+                      {recordingState === 'recording' && (
+                        <div className="absolute top-4 right-4 flex items-center gap-2 bg-destructive text-destructive-foreground px-3 py-1 rounded-full">
+                            <div className="w-3 h-3 rounded-full bg-white animate-pulse"></div>
+                            <span className="text-sm font-semibold">GRAVANDO</span>
+                        </div>
+                      )}
+                  </div>
+              )
+      }
+  }
+  
+  const renderActions = () => {
+    switch(recordingState) {
+        case 'idle':
+            return (
+                <Button size="lg" onClick={startRecording} className="w-full" disabled={!hasCameraPermission}>
+                    <Mic className="mr-2 h-5 w-5" />
+                    Iniciar Gravação
+                </Button>
+            );
+        case 'recording':
+            return (
+                <Button size="lg" variant="destructive" onClick={stopRecording} className="w-full">
+                    <Pause className="mr-2 h-5 w-5" />
+                    Parar Gravação
+                </Button>
+            );
+        case 'preview':
+            return (
+                <div className="flex flex-col sm:flex-row gap-2 w-full">
+                    <Button size="lg" variant="outline" onClick={handleRetake} className="w-full">
+                        <Redo className="mr-2 h-5 w-5" />
+                        Gravar Novamente
+                    </Button>
+                    <Button size="lg" onClick={handleSubmit} className="w-full">
+                        <Send className="mr-2 h-5 w-5" />
+                        Enviar Recomendação
+                    </Button>
+                </div>
+            );
+        case 'submitting':
+             return (
+                <Button size="lg" className="w-full" disabled>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Enviando...
+                </Button>
+            );
+        case 'submitted':
+             return (
+                <Button size="lg" onClick={handleRetake} className="w-full">
+                    <Plus className="mr-2 h-5 w-5" />
+                    Gravar Outra
+                </Button>
+            );
+        default:
+            return null;
+    }
+  }
+
+
+  return (
+    <div className="container mx-auto max-w-2xl py-8 px-4">
+        <div className="mb-8 text-center">
+            <h1 className="text-3xl font-bold tracking-tight">Gravar Recomendação</h1>
+            <p className="mt-2 text-muted-foreground">
+              Seu testemunho em vídeo fortalece a confiança na nossa comunidade.
+            </p>
+        </div>
+
+        <Card>
+            <CardContent className="p-6 space-y-4">
+                {renderContent()}
+                <div className="pt-4">
+                  {renderActions()}
+                </div>
+            </CardContent>
+        </Card>
+    </div>
+  );
+}

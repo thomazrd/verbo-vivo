@@ -92,38 +92,43 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
               ))}
             </ul>
              <ul className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1 py-4 mt-auto border-t">
-              {secondaryNavItems(t).map((item) => (
-                <li key={item.href}>
-                  {isCollapsed ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Link
-                          href={item.href}
-                          className={cn(
-                            "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary md:h-8 md:w-8",
-                            pathname.startsWith(item.href) && "bg-muted text-primary"
-                          )}
-                        >
-                          <item.icon className="h-5 w-5" />
-                          <span className="sr-only">{item.label}</span>
-                        </Link>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">{item.label}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
-                        pathname.startsWith(item.href) && "bg-muted text-primary"
-                      )}
-                    >
-                      <item.icon className="h-4 w-4" />
-                      {item.label}
-                    </Link>
-                  )}
-                </li>
-              ))}
+              {secondaryNavItems(t).map((item) => {
+                  if (item.href === '/settings') {
+                    return (
+                        <li key={item.href}>
+                        {isCollapsed ? (
+                            <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                href={item.href}
+                                className={cn(
+                                    "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary md:h-8 md:w-8",
+                                    pathname.startsWith(item.href) && "bg-muted text-primary"
+                                )}
+                                >
+                                <item.icon className="h-5 w-5" />
+                                <span className="sr-only">{item.label}</span>
+                                </Link>
+                            </TooltipTrigger>
+                            <TooltipContent side="right">{item.label}</TooltipContent>
+                            </Tooltip>
+                        ) : (
+                            <Link
+                            href={item.href}
+                            className={cn(
+                                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                                pathname.startsWith(item.href) && "bg-muted text-primary"
+                            )}
+                            >
+                            <item.icon className="h-4 w-4" />
+                            {item.label}
+                            </Link>
+                        )}
+                        </li>
+                    )
+                  }
+                  return null;
+              })}
             </ul>
           </TooltipProvider>
         </div>

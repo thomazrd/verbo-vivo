@@ -1,17 +1,31 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, Video, Camera, Mic, Play, Pause, Send, Redo } from 'lucide-react';
+import { Loader2, Video, Camera, Mic, Play, Pause, Send, Redo, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { User } from 'lucide-react';
+
 
 type RecordingState = 'idle' | 'permission' | 'recording' | 'preview' | 'submitting' | 'submitted' | 'error';
+type PageStep = 'intro' | 'recording';
+
+// Mock data for the user being recommended
+const recommendedUser = {
+    name: 'Jeff Bezos',
+    title: 'CEO, Amazon',
+    avatar: 'https://placehold.co/100x100/818CF8/FFFFFF/png?text=JB'
+};
+
 
 export default function RecordRecommendationPage() {
   const { toast } = useToast();
+  const [pageStep, setPageStep] = useState<PageStep>('intro');
   const [recordingState, setRecordingState] = useState<RecordingState>('idle');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
@@ -23,11 +37,6 @@ export default function RecordRecommendationPage() {
 
   const getCameraPermission = useCallback(async () => {
       setRecordingState('permission');
-      if (hasCameraPermission) {
-          setRecordingState('idle');
-          return;
-      };
-
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         if (videoRef.current) {
@@ -45,18 +54,22 @@ export default function RecordRecommendationPage() {
           description: 'Por favor, habilite as permissões de câmera e microfone em seu navegador.',
         });
       }
-  }, [hasCameraPermission, toast]);
+  }, [toast]);
+  
+  const handleStartProcess = () => {
+    setPageStep('recording');
+    getCameraPermission();
+  }
 
   useEffect(() => {
-    getCameraPermission();
+    // Cleanup stream on component unmount
     return () => {
-        // Stop stream when component unmounts
         const stream = videoRef.current?.srcObject as MediaStream;
         if (stream) {
             stream.getTracks().forEach(track => track.stop());
         }
     }
-  }, [getCameraPermission]);
+  }, []);
 
   const startRecording = () => {
     if (recordingState !== 'idle' || !videoRef.current?.srcObject) return;
@@ -118,10 +131,10 @@ export default function RecordRecommendationPage() {
     });
   };
   
-  const renderContent = () => {
+  const renderRecordingContent = () => {
       switch(recordingState) {
           case 'permission':
-              return <Loader2 className="h-10 w-10 animate-spin text-primary"/>
+              return <div className="w-full aspect-video rounded-md bg-black flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-white"/></div>
           case 'error':
               return (
                  <Alert variant="destructive">
@@ -222,15 +235,39 @@ export default function RecordRecommendationPage() {
               Seu testemunho em vídeo fortalece a confiança na nossa comunidade.
             </p>
         </div>
-
-        <Card>
-            <CardContent className="p-6 space-y-4">
-                {renderContent()}
-                <div className="pt-4">
-                  {renderActions()}
-                </div>
-            </CardContent>
-        </Card>
+        
+        {pageStep === 'intro' ? (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Recomendação para</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center text-center gap-4">
+                     <Avatar className="h-24 w-24 border-4">
+                        <AvatarImage src={recommendedUser.avatar} />
+                        <AvatarFallback><User className="h-10 w-10"/></AvatarFallback>
+                    </Avatar>
+                    <div >
+                        <p className="text-xl font-bold">{recommendedUser.name}</p>
+                        <p className="text-muted-foreground">{recommendedUser.title}</p>
+                    </div>
+                </CardContent>
+                <CardFooter>
+                    <Button size="lg" className="w-full" onClick={handleStartProcess}>
+                        <Video className="mr-2 h-5 w-5" />
+                        Adicionar Recomendação em Vídeo
+                    </Button>
+                </CardFooter>
+            </Card>
+        ) : (
+            <Card>
+                <CardContent className="p-6 space-y-4">
+                    {renderRecordingContent()}
+                    <div className="pt-4">
+                      {renderActions()}
+                    </div>
+                </CardContent>
+            </Card>
+        )}
     </div>
   );
 }

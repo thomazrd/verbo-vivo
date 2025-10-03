@@ -1,10 +1,10 @@
-# Guia de Identidade Visual: Verbo Vivo
+# Guia de Identidade Visual: Aura
 
-Este documento define as diretrizes visuais para a aplicação Verbo Vivo, garantindo uma experiência de usuário coesa, inspiradora e reconhecível.
+Este documento define as diretrizes visuais para a aplicação Aura, garantindo uma experiência de usuário coesa, inspiradora e reconhecível.
 
 ## Filosofia de Design
 
-O design do Verbo Vivo deve ser **limpo, sereno e focado**. O objetivo é remover distrações e criar um ambiente digital que incentive a reflexão e o estudo. A interface deve ser intuitiva, acessível e transmitir uma sensação de paz e confiança.
+O design do Aura deve ser **limpo, sereno e focado**. O objetivo é remover distrações e criar um ambiente digital que incentive a reflexão e o estudo. A interface deve ser intuitiva, acessível e transmitir uma sensação de paz e confiança.
 
 ## Paleta de Cores
 
@@ -43,7 +43,7 @@ A paleta foi escolhida para ser moderna e espiritualmente ressonante, evitando c
 
 ## Guia para Criação de Ilustrações
 
-Para manter a consistência visual, todas as ilustrações e gráficos criados para o Verbo Vivo devem seguir estas diretrizes:
+Para manter a consistência visual, todas as ilustrações e gráficos criados para o Aura devem seguir estas diretrizes:
 
 1.  **Use a Paleta de Cores Definida:**
     *   O **azul primário (`#1F61E2`)** e o **roxo de destaque (`#9353FF`)** devem ser as cores dominantes.

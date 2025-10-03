@@ -35,7 +35,7 @@ export default function RootRedirectPage() {
     <div className="flex h-screen w-screen flex-col items-center justify-center bg-background gap-4">
         <div className="flex items-center gap-3 text-primary">
             <Briefcase className="h-10 w-10" />
-            <h1 className="text-4xl font-bold tracking-tight">Verbo Vivo</h1>
+            <h1 className="text-4xl font-bold tracking-tight">Aura</h1>
         </div>
         <div className="flex items-center gap-2 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />

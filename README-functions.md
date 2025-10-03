@@ -1,6 +1,6 @@
 # Guia para Implementação do Backend (Firebase Functions)
 
-Este documento serve como um guia para o desenvolvedor responsável por finalizar o sistema de notificações do projeto Verbo Vivo.
+Este documento serve como um guia para o desenvolvedor responsável por finalizar o sistema de notificações do projeto Aura.
 
 ## Status Atual
 

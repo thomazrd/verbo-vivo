@@ -117,7 +117,7 @@ export function StudyDetailClient({ initialStudy }: StudyDetailClientProps) {
     if (!study) return;
     const shareData = {
       title: `Estudo: ${study.title}`,
-      text: `Confira este estudo edificante do Verbo Vivo: ${study.title}`,
+      text: `Confira este estudo edificante do Aura: ${study.title}`,
       url: window.location.href,
     };
     try {

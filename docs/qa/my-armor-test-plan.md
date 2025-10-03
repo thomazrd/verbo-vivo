@@ -3,7 +3,7 @@
 
 ## 1. Objetivo
 
-Este documento detalha os casos de teste para validar a funcionalidade "Minha Armadura" do aplicativo Verbo Vivo. O objetivo é garantir que a criação, edição, visualização, compartilhamento e interação com as armaduras (versículos) estejam funcionando conforme o esperado, tanto na visão pessoal quanto na comunitária.
+Este documento detalha os casos de teste para validar a funcionalidade "Minha Armadura" do aplicativo Aura. O objetivo é garantir que a criação, edição, visualização, compartilhamento e interação com as armaduras (versículos) estejam funcionando conforme o esperado, tanto na visão pessoal quanto na comunitária.
 
 ## 2. Pré-requisitos
 

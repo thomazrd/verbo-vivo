@@ -52,7 +52,7 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
         <div className="flex h-16 items-center border-b px-4 lg:px-6 shrink-0">
           <Link href="/home" className="flex items-center gap-2 font-semibold">
             <Briefcase className="h-6 w-6 text-primary" />
-            {!isCollapsed && <span className="">Verbo Vivo</span>}
+            {!isCollapsed && <span className="">Aura</span>}
           </Link>
         </div>
 

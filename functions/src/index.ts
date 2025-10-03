@@ -1,6 +1,6 @@
 
 /**
- * @fileoverview Cloud Functions para o sistema de notificações do Verbo Vivo.
+ * @fileoverview Cloud Functions para o sistema de notificações do Aura.
  * Contém os gatilhos do Firestore para criar e enviar notificações.
  */
 
@@ -66,7 +66,7 @@ async function createAndSendNotification(notificationData: {
   const messagePayload: admin.messaging.MulticastMessage = {
     tokens,
     notification: {
-      title: "Verbo Vivo",
+      title: "Aura",
       body: `${notificationData.actorName} ${getNotificationMessage(notificationData.type)}`,
     },
     webpush: {

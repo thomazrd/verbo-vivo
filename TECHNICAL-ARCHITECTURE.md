@@ -1,6 +1,6 @@
-# Arquitetura Técnica Detalhada: Verbo Vivo
+# Arquitetura Técnica Detalhada: Aura
 
-A aplicação "Verbo Vivo" é uma plataforma web moderna e interativa, construída com uma arquitetura full-stack baseada em JavaScript/TypeScript, que integra de forma coesa tecnologias de frontend, backend serverless e inteligência artificial.
+A aplicação "Aura" é uma plataforma web moderna e interativa, construída com uma arquitetura full-stack baseada em JavaScript/TypeScript, que integra de forma coesa tecnologias de frontend, backend serverless e inteligência artificial.
 
 ---
 

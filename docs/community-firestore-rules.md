@@ -1,6 +1,6 @@
 # Arquitetura de Regras de Segurança da Comunidade
 
-Este documento detalha as regras de segurança do Firestore para a funcionalidade "Comunidade" do aplicativo Verbo Vivo. O objetivo é garantir um ambiente seguro, onde os membros possam interagir de forma significativa, mantendo o controle sobre seu próprio conteúdo.
+Este documento detalha as regras de segurança do Firestore para a funcionalidade "Comunidade" do aplicativo Aura. O objetivo é garantir um ambiente seguro, onde os membros possam interagir de forma significativa, mantendo o controle sobre seu próprio conteúdo.
 
 ## Filosofia de Segurança
 

@@ -1,4 +1,4 @@
-# Guia de Testes da Aplicação Verbo Vivo
+# Guia de Testes da Aplicação Aura
 
 Este documento estabelece as diretrizes e melhores práticas para a escrita de testes unitários e de integração na aplicação. O objetivo é garantir a qualidade, a manutenibilidade e a confiabilidade do código.
 

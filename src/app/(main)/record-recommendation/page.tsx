@@ -35,14 +35,30 @@ export default function RecordRecommendationPage() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
 
+  useEffect(() => {
+    if (pageStep === 'recording' && hasCameraPermission === null) {
+      getCameraPermission();
+    }
+  }, [pageStep, hasCameraPermission]);
+
+  useEffect(() => {
+    // Cleanup stream on component unmount
+    return () => {
+        if(videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, []);
+
   const getCameraPermission = useCallback(async () => {
       setRecordingState('permission');
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        setHasCameraPermission(true);
         if (videoRef.current) {
             videoRef.current.srcObject = stream;
         }
-        setHasCameraPermission(true);
         setRecordingState('idle');
       } catch (error) {
         console.error('Error accessing camera:', error);
@@ -58,18 +74,7 @@ export default function RecordRecommendationPage() {
   
   const handleStartProcess = () => {
     setPageStep('recording');
-    getCameraPermission();
   }
-
-  useEffect(() => {
-    // Cleanup stream on component unmount
-    return () => {
-        const stream = videoRef.current?.srcObject as MediaStream;
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-        }
-    }
-  }, []);
 
   const startRecording = () => {
     if (recordingState !== 'idle' || !videoRef.current?.srcObject) return;
@@ -132,11 +137,30 @@ export default function RecordRecommendationPage() {
   };
   
   const renderRecordingContent = () => {
-      switch(recordingState) {
-          case 'permission':
-              return <div className="w-full aspect-video rounded-md bg-black flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-white"/></div>
-          case 'error':
-              return (
+      // Sempre renderiza o vídeo, mas controla a visibilidade com CSS
+      const showVideoElement = pageStep === 'recording' && recordingState !== 'submitted';
+      
+      return (
+        <>
+            <div className={cn("relative w-full aspect-video bg-black rounded-md overflow-hidden", !showVideoElement && "hidden")}>
+                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                {countdown !== null && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                    <span className="text-8xl font-bold text-white drop-shadow-lg animate-ping">{countdown}</span>
+                </div>
+                )}
+                {recordingState === 'recording' && (
+                <div className="absolute top-4 right-4 flex items-center gap-2 bg-destructive text-destructive-foreground px-3 py-1 rounded-full">
+                    <div className="w-3 h-3 rounded-full bg-white animate-pulse"></div>
+                    <span className="text-sm font-semibold">GRAVANDO</span>
+                </div>
+                )}
+                 {recordingState === 'preview' && (
+                    <video src={recordedVideoUrl || ''} className="absolute inset-0 w-full h-full object-cover" controls autoPlay loop />
+                )}
+            </div>
+
+            {hasCameraPermission === false && (
                  <Alert variant="destructive">
                     <Camera className="h-4 w-4" />
                     <AlertTitle>Erro de Permissão</AlertTitle>
@@ -144,38 +168,22 @@ export default function RecordRecommendationPage() {
                         Não foi possível acessar sua câmera. Verifique as permissões do seu navegador e recarregue a página.
                     </AlertDescription>
                 </Alert>
-              )
-           case 'preview':
-              return (
-                  <video src={recordedVideoUrl || ''} className="w-full aspect-video rounded-md bg-black" controls autoPlay loop />
-              )
-          case 'submitted':
-              return (
-                  <div className="w-full aspect-video rounded-md bg-green-50 flex items-center justify-center text-center p-4">
-                      <div>
-                        <h2 className="text-xl font-bold text-green-700">Recomendação Enviada com Sucesso!</h2>
-                        <p className="text-green-600 mt-2">Agradecemos sua contribuição para fortalecer nossa rede de confiança.</p>
-                      </div>
-                  </div>
-              )
-          default:
-              return (
-                  <div className="relative w-full aspect-video bg-black rounded-md overflow-hidden">
-                      <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                      {countdown !== null && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                            <span className="text-8xl font-bold text-white drop-shadow-lg animate-ping">{countdown}</span>
-                        </div>
-                      )}
-                      {recordingState === 'recording' && (
-                        <div className="absolute top-4 right-4 flex items-center gap-2 bg-destructive text-destructive-foreground px-3 py-1 rounded-full">
-                            <div className="w-3 h-3 rounded-full bg-white animate-pulse"></div>
-                            <span className="text-sm font-semibold">GRAVANDO</span>
-                        </div>
-                      )}
-                  </div>
-              )
-      }
+            )}
+
+            {recordingState === 'permission' && (
+                <div className="w-full aspect-video rounded-md bg-black flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-white"/></div>
+            )}
+
+            {recordingState === 'submitted' && (
+                <div className="w-full aspect-video rounded-md bg-green-50 flex items-center justify-center text-center p-4">
+                    <div>
+                    <h2 className="text-xl font-bold text-green-700">Recomendação Enviada com Sucesso!</h2>
+                    <p className="text-green-600 mt-2">Agradecemos sua contribuição para fortalecer nossa rede de confiança.</p>
+                    </div>
+                </div>
+            )}
+        </>
+      )
   }
   
   const renderActions = () => {

@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Loader2, Video, Camera, Mic, Play, Pause, Send, Redo, Plus } from 'lucide-react';
+import { Loader2, Video, Camera, Mic, Play, Pause, Send, Redo, Plus, ThumbsUp, Star, Handshake } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -21,6 +20,12 @@ const recommendedUser = {
     title: 'CEO, Amazon',
     avatar: 'https://placehold.co/100x100/818CF8/FFFFFF/png?text=JB'
 };
+
+const recommendationTips = [
+    { text: "Mencione há quanto tempo você conhece a pessoa.", icon: Handshake },
+    { text: "Destaque uma qualidade ou negociação específica.", icon: Star },
+    { text: "Seja autêntico e direto.", icon: ThumbsUp },
+];
 
 
 export default function RecordRecommendationPage() {
@@ -240,32 +245,54 @@ export default function RecordRecommendationPage() {
         <div className="mb-8 text-center">
             <h1 className="text-3xl font-bold tracking-tight">Gravar Recomendação</h1>
             <p className="mt-2 text-muted-foreground">
-              Seu testemunho em vídeo fortalece a confiança na nossa comunidade.
+              Seu testemunho em vídeo é uma "prova social" que valida a credibilidade de um membro na rede.
             </p>
         </div>
         
         {pageStep === 'intro' ? (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Recomendação para</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center text-center gap-4">
-                     <Avatar className="h-24 w-24 border-4">
-                        <AvatarImage src={recommendedUser.avatar} />
-                        <AvatarFallback><User className="h-10 w-10"/></AvatarFallback>
-                    </Avatar>
-                    <div >
-                        <p className="text-xl font-bold">{recommendedUser.name}</p>
-                        <p className="text-muted-foreground">{recommendedUser.title}</p>
-                    </div>
-                </CardContent>
-                <CardFooter>
-                    <Button size="lg" className="w-full" onClick={handleStartProcess}>
-                        <Video className="mr-2 h-5 w-5" />
-                        Adicionar Recomendação em Vídeo
-                    </Button>
-                </CardFooter>
-            </Card>
+            <div className="space-y-6">
+                <Card className="text-center">
+                    <CardHeader>
+                        <CardTitle>Você está recomendando:</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center gap-2">
+                        <Avatar className="h-24 w-24 border-4">
+                            <AvatarImage src={recommendedUser.avatar} />
+                            <AvatarFallback><User className="h-10 w-10"/></AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="text-xl font-bold">{recommendedUser.name}</p>
+                            <p className="text-muted-foreground">{recommendedUser.title}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Por que sua recomendação é importante?</CardTitle>
+                        <CardDescription>
+                            Em negociações de alto valor, a confiança é o ativo mais importante. Seu vídeo ajuda a construir essa confiança.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                       {recommendationTips.map((tip, index) => {
+                           const TipIcon = tip.icon;
+                           return (
+                               <div key={index} className="flex items-start gap-3">
+                                   <TipIcon className="h-5 w-5 text-primary mt-0.5 shrink-0"/>
+                                   <p className="text-sm text-muted-foreground">{tip.text}</p>
+                               </div>
+                           )
+                       })}
+                    </CardContent>
+                </Card>
+
+                <Button size="lg" className="w-full" onClick={handleStartProcess}>
+                    <Video className="mr-2 h-5 w-5" />
+                    Gravar Recomendação
+                </Button>
+
+            </div>
         ) : (
             <Card>
                 <CardContent className="p-6 space-y-4">

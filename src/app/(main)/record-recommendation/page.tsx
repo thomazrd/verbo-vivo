@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -16,9 +17,9 @@ type PageStep = 'intro' | 'recording';
 
 // Mock data for the user being recommended
 const recommendedUser = {
-    name: 'Jeff Bezos',
-    title: 'CEO, Amazon',
-    avatar: 'https://placehold.co/100x100/818CF8/FFFFFF/png?text=JB'
+    name: 'Sofia Vergara',
+    title: 'VC Partner',
+    avatar: 'https://placehold.co/100x100/60A5FA/FFFFFF/png?text=SV'
 };
 
 const recommendationTips = [
@@ -40,22 +41,6 @@ export default function RecordRecommendationPage() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
 
-  useEffect(() => {
-    if (pageStep === 'recording' && hasCameraPermission === null) {
-      getCameraPermission();
-    }
-  }, [pageStep, hasCameraPermission]);
-
-  useEffect(() => {
-    // Cleanup stream on component unmount
-    return () => {
-        if(videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
-    }
-  }, []);
-
   const getCameraPermission = useCallback(async () => {
       setRecordingState('permission');
       try {
@@ -76,6 +61,23 @@ export default function RecordRecommendationPage() {
         });
       }
   }, [toast]);
+  
+  useEffect(() => {
+    if (pageStep === 'recording' && hasCameraPermission === null) {
+      getCameraPermission();
+    }
+  }, [pageStep, hasCameraPermission, getCameraPermission]);
+
+
+  useEffect(() => {
+    // Cleanup stream on component unmount
+    return () => {
+        if(videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, []);
   
   const handleStartProcess = () => {
     setPageStep('recording');
@@ -125,6 +127,7 @@ export default function RecordRecommendationPage() {
     }
     setRecordedVideoUrl(null);
     setRecordingState('idle');
+    getCameraPermission(); // Ensure camera stream is ready again
   };
 
   const handleSubmit = async () => {
@@ -306,3 +309,5 @@ export default function RecordRecommendationPage() {
     </div>
   );
 }
+
+    

@@ -47,8 +47,6 @@ import { useTranslation } from "react-i18next";
 import { ScrollArea } from "../ui/scroll-area";
 import { secondaryNavItems, mainNavItems } from "./navigation-items";
 import { useState } from "react";
-import { FeelingModal } from "../feeling-journey/FeelingModal";
-import { BibleVersionSelector } from "./BibleVersionSelector";
 
 
 function UserIcon() {
@@ -62,7 +60,6 @@ export function Header() {
   const router = useRouter();
   const { user, userProfile } = useAuth();
   const { t } = useTranslation();
-  const [isFeelingModalOpen, setIsFeelingModalOpen] = useState(false);
 
 
   const handleSignOut = async () => {
@@ -95,9 +92,6 @@ export function Header() {
               </Link>
             </div>
             <ScrollArea className="flex-1">
-              <div className="py-4">
-                <BibleVersionSelector mobile />
-              </div>
               <div className="px-4"><div className="border-t my-2"></div></div>
               <nav className="grid items-start p-4 text-base font-medium gap-1">
                 {visibleNavItems.map((item) => (
@@ -142,17 +136,6 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
-          <div className="hidden md:block">
-            <BibleVersionSelector />
-          </div>
-          <Button
-            size="sm"
-            onClick={() => setIsFeelingModalOpen(true)}
-            className="h-9 bg-secondary text-secondary-foreground hover:bg-secondary/80"
-          >
-              <HeartHandshake className="h-5 w-5 md:mr-2" />
-              <span className="hidden md:inline">{t('how_am_i_button')}</span>
-          </Button>
           {user && (
             <div className="flex items-center gap-2">
               <NotificationBell />
@@ -199,7 +182,6 @@ export function Header() {
           )}
         </div>
       </header>
-      <FeelingModal isOpen={isFeelingModalOpen} onClose={() => setIsFeelingModalOpen(false)} />
     </>
   );
 }

@@ -86,9 +86,9 @@ export interface JournalEntry {
   category: 'Pedido' | 'Agradecimento' | 'Reflexão';
   tags?: string[];
   reminderSchedule?: {
-    isEnabled: boolean;
-    days: string[]; // e.g., ['seg', 'qua', 'sex']
-    time: string; // e.g., "08:00"
+      isEnabled: boolean;
+      days: string[]; // e.g., ['seg', 'qua', 'sex']
+      time: string; // e.g., "08:00"
   } | null;
 }
 
@@ -167,6 +167,15 @@ export interface UserProfile {
   topics?: string[]; // IDs dos tópicos
   aiCredits?: number;
   visibleNavItems?: string[];
+}
+
+export interface Recommendation {
+    id: string;
+    authorName: string;
+    authorTitle: string;
+    authorAvatar: string;
+    text: string;
+    videoUrl?: string;
 }
 
 export interface Congregation {

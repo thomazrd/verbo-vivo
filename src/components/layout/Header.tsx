@@ -24,6 +24,7 @@ import {
   BookMarked,
   BrainCircuit,
   Loader2,
+  User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -48,12 +49,6 @@ import { ScrollArea } from "../ui/scroll-area";
 import { secondaryNavItems, mainNavItems } from "./navigation-items";
 import { useState } from "react";
 
-
-function UserIcon() {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    )
-}
 
 export function Header() {
   const pathname = usePathname();
@@ -167,6 +162,10 @@ export function Header() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => router.push(`/profile/${user.uid}`)}>
+                    <UserIcon className="mr-2 h-4 w-4" />
+                    <span>Ver Perfil</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => router.push('/settings')}>
                     <Settings className="mr-2 h-4 w-4" />
                     <span>{t('nav_settings')}</span>

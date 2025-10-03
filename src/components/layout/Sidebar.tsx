@@ -16,7 +16,6 @@ import { Button } from "../ui/button";
 import { useTranslation } from "react-i18next";
 import { mainNavItems, secondaryNavItems } from "./navigation-items";
 import { RankIndicator } from "./RankIndicator";
-import { getRank } from "@/lib/ranks";
 import { useAuth } from "@/hooks/use-auth";
 
 interface SidebarProps {
@@ -29,10 +28,6 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
   const { t } = useTranslation();
   const { userProfile } = useAuth();
   const appVersion = process.env.NEXT_PUBLIC_APP_VERSION;
-
-  // Placeholder for points - replace with actual user data when available
-  const userPoints = 150; 
-  const userRank = getRank(userPoints);
   
   const allNavItems = mainNavItems(t);
   const visibleNavItems = userProfile?.visibleNavItems && userProfile.visibleNavItems.length > 0
@@ -57,9 +52,6 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
         </div>
 
         <RankIndicator 
-            rankName={userRank.name}
-            Icon={userRank.icon}
-            iconColor={userRank.color}
             isCollapsed={isCollapsed}
         />
 

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { LucideIcon } from 'lucide-react';
+import { LucideIcon, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
@@ -9,14 +9,16 @@ import { Button } from '../ui/button';
 import { useTranslation } from 'react-i18next';
 
 interface RankIndicatorProps {
-  rankName: string;
-  Icon: LucideIcon;
-  iconColor: string;
   isCollapsed: boolean;
 }
 
-export function RankIndicator({ rankName, Icon, iconColor, isCollapsed }: RankIndicatorProps) {
+export function RankIndicator({ isCollapsed }: RankIndicatorProps) {
     const { t } = useTranslation();
+
+    const rankName = "Membro Premium";
+    const negotiations = 54;
+    const Icon = Crown;
+    const iconColor = "text-primary";
 
     if (isCollapsed) {
         return (
@@ -31,6 +33,7 @@ export function RankIndicator({ rankName, Icon, iconColor, isCollapsed }: RankIn
                     </TooltipTrigger>
                     <TooltipContent side="right">
                         <p className="font-semibold">{rankName}</p>
+                        <p>{negotiations} negociações</p>
                     </TooltipContent>
                 </Tooltip>
             </TooltipProvider>
@@ -41,8 +44,8 @@ export function RankIndicator({ rankName, Icon, iconColor, isCollapsed }: RankIn
     <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all bg-accent/10 mx-2 my-1">
       <Icon className={cn("h-6 w-6 shrink-0", iconColor)} />
       <div className='flex flex-col'>
-        <span className="text-xs text-foreground/80">{t('level_label')}</span>
         <span className="text-base font-bold text-foreground leading-tight">{rankName}</span>
+        <span className="text-xs text-foreground/80">{negotiations} negociações</span>
       </div>
     </div>
   );

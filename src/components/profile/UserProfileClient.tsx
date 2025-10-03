@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -11,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, BadgeCheck, BarChart3, Bot, Briefcase, Building, ChevronRight, HardHat, Linkedin, Mail, Target, VenetianMask, Video, Star } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, BarChart3, Bot, Briefcase, Building, ChevronRight, HardHat, Linkedin, Mail, Target, VenetianMask, Video, Star, ThumbsUp } from 'lucide-react';
 import { StatCard } from './StatCard';
 import { RecommendationCard } from './RecommendationCard';
 import { Opportunity } from '@/lib/types';
@@ -118,8 +119,8 @@ export function UserProfileClient({ userId }: { userId: string }) {
     
     const stats = [
         { title: "Avaliação da Rede", value: "4.9", icon: Star, valueIcon: Star },
+        { title: "Recomendações", value: "2", icon: ThumbsUp },
         { title: "Negociações Concluídas", value: "54", icon: Briefcase },
-        { title: "Nível de Atividade", value: "Alto", icon: BarChart3 }
     ];
 
     return (

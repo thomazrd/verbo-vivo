@@ -18,7 +18,7 @@ export function RankIndicator({ isCollapsed }: RankIndicatorProps) {
     const rankName = "Membro Premium";
     const negotiations = 54;
     const Icon = Crown;
-    const iconColor = "text-primary";
+    const iconColor = "text-amber-500";
 
     if (isCollapsed) {
         return (

@@ -44,7 +44,7 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
     ? allNavItems.filter(item => userProfile.visibleNavItems!.includes(item.href))
     : allNavItems;
 
-  const hiddenNavItems = allSecondaryItems.filter(item => !visibleNavItems.find(v => v.href === item.href) && item.href !== '/settings');
+  const hiddenNavItems = allNavItems.filter(item => !visibleNavItems.find(v => v.href === item.href));
 
 
   return (
@@ -102,90 +102,6 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                   )}
                 </li>
               ))}
-               <li>
-                {isCollapsed ? (
-                   <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                         <Tooltip>
-                            <TooltipTrigger asChild>
-                                <button className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary md:h-8 md:w-8 w-full">
-                                    <MoreHorizontal className="h-5 w-5" />
-                                </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="right">Mais Ferramentas</TooltipContent>
-                        </Tooltip>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent side="right" align="start">
-                        {hiddenNavItems.map(item => (
-                            <DropdownMenuItem key={item.href} asChild>
-                                <Link href={item.href} className="flex items-center gap-2">
-                                    <item.icon className="h-4 w-4" />
-                                    <span>{item.label}</span>
-                                </Link>
-                            </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                          <button className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary w-full">
-                              <MoreHorizontal className="h-4 w-4" />
-                              Mais Ferramentas
-                          </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                          {hiddenNavItems.map(item => (
-                            <DropdownMenuItem key={item.href} asChild>
-                                <Link href={item.href} className="flex items-center gap-2">
-                                    <item.icon className="h-4 w-4" />
-                                    <span>{item.label}</span>
-                                </Link>
-                            </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </li>
-            </ul>
-             <ul className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1 py-4 mt-auto border-t">
-              {secondaryNavItems(t).map((item) => {
-                  if (item.href === '/settings') {
-                    return (
-                        <li key={item.href}>
-                        {isCollapsed ? (
-                            <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Link
-                                href={item.href}
-                                className={cn(
-                                    "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary md:h-8 md:w-8",
-                                    pathname.startsWith(item.href) && "bg-muted text-primary"
-                                )}
-                                >
-                                <item.icon className="h-5 w-5" />
-                                <span className="sr-only">{item.label}</span>
-                                </Link>
-                            </TooltipTrigger>
-                            <TooltipContent side="right">{item.label}</TooltipContent>
-                            </Tooltip>
-                        ) : (
-                            <Link
-                            href={item.href}
-                            className={cn(
-                                "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
-                                pathname.startsWith(item.href) && "bg-muted text-primary"
-                            )}
-                            >
-                            <item.icon className="h-4 w-4" />
-                            {item.label}
-                            </Link>
-                        )}
-                        </li>
-                    )
-                  }
-                  return null;
-              })}
             </ul>
           </TooltipProvider>
         </div>

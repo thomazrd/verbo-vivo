@@ -127,7 +127,7 @@ Este guia detalha como utilizar cada ferramenta do Aura para fortalecer sua jorn
 ## 🛠️ Tecnologias Utilizadas
 
 *   **Frontend:** [Next.js](https://nextjs.org/) (React)
-*   **Backend & Autenticação:** [Firebase](https://firebase.google.com/) (Firestore, Authentication, Cloud Functions, Storage)
+*   **Backend & Autenticação:** [Firebase](https://firebase.google.com/) (Firestore, Authentication, Storage)
 *   **Inteligência Artificial:** [Genkit (Google AI)](https://firebase.google.com/docs/genkit)
 *   **UI Framework:** [Shadcn UI](https://ui.shadcn.com/) (construído sobre Tailwind CSS e Radix UI)
 *   **Linguagem:** [TypeScript](https://www.typescriptlang.org/)
@@ -161,12 +161,9 @@ Este guia detalha como utilizar cada ferramenta do Aura para fortalecer sua jorn
 
 ### Instalação e Execução
 
-1.  **Instale as dependências (raiz e functions):**
+1.  **Instale as dependências:**
     ```bash
     npm install
-    cd functions
-    npm install
-    cd ..
     ```
 
 2.  **Execute os servidores de desenvolvimento:**
@@ -178,10 +175,6 @@ Este guia detalha como utilizar cada ferramenta do Aura para fortalecer sua jorn
     *   **Genkit (Funções de IA):**
         ```bash
         npm run genkit:watch
-        ```
-    *   **Firebase (Cloud Functions & Emulators):**
-        ```bash
-        firebase emulators:start --only functions
         ```
 
 ---

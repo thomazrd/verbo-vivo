@@ -5,7 +5,7 @@ const nextConfig = {
   experimental: {
     // Essencial para garantir que dependências do lado do servidor não sejam incorretamente empacotadas.
     // Isso resolve problemas de autenticação com o Firebase Admin SDK em produção.
-    serverComponentsExternalPackages: ['firebase-admin', 'genkit', '@genkit-ai/googleai'],
+    serverComponentsExternalPackages: ['genkit', '@genkit-ai/googleai'],
   },
   typescript: {
     // !! ATENÇÃO !!

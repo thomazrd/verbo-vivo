@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
-  transpilePackages: ['recharts'],
+  transpilePackages: ['recharts', 'embla-carousel-react'],
   experimental: {
     // Essencial para garantir que dependências do lado do servidor não sejam incorretamente empacotadas.
     // Isso resolve problemas de autenticação com o Firebase Admin SDK em produção.

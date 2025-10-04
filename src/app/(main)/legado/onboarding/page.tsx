@@ -1,8 +1,2 @@
-
-"use client";
-
-import { OnboardingWizard } from "@/components/auctions/onboarding/OnboardingWizard";
-
-export default function AuctionOnboardingPage() {
-  return <OnboardingWizard />;
-}
+// THIS PAGE IS OBSOLETE. The functionality has been migrated to /auctions.
+// This file is being deleted to resolve build errors.

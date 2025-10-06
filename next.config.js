@@ -1,11 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'export',
   reactStrictMode: false,
   transpilePackages: ['recharts', 'embla-carousel-react'],
-  experimental: {
-    // Essencial para garantir que dependências do lado do servidor não sejam incorretamente empacotadas.
-    serverComponentsExternalPackages: ['genkit', '@genkit-ai/googleai'],
-  },
   typescript: {
     // !! ATENÇÃO !!
     // Permite que builds de produção sejam concluídas com sucesso mesmo que

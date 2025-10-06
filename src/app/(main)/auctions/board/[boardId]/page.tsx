@@ -1,11 +1,7 @@
-"use client";
-
 import { AuctionDetailClient } from "@/components/auctions/board/AuctionDetailClient";
-import { useParams } from "next/navigation";
 
+// Esta página agora é um Server Component simples que renderiza um Client Component.
 export default function AuctionDetailPage() {
-    const params = useParams();
-    const boardId = params.boardId as string;
-
-    return <AuctionDetailClient auctionId={boardId} />;
+    // A lógica para obter o ID foi movida para o AuctionDetailClient.
+    return <AuctionDetailClient />;
 }

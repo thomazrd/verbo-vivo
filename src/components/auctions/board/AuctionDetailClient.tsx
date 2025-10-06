@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { db } from "@/lib/firebase";
 import { doc, onSnapshot, collection, query, orderBy, addDoc, serverTimestamp, writeBatch, Timestamp } from "firebase/firestore";
@@ -198,9 +197,11 @@ const mockBids: Bid[] = [
     { id: '2', auctionId: 'leilao-relogio-raro', bidderId: 'user3', bidderName: 'Carlos Santana', amount: 1225000, createdAt: Timestamp.now() },
 ];
 
-export function AuctionDetailClient({ auctionId }: { auctionId: string }) {
+export function AuctionDetailClient() {
     const { user, userProfile, loading: authLoading } = useAuth();
     const router = useRouter();
+    const params = useParams();
+    const auctionId = params.boardId as string;
     const { toast } = useToast();
     const [auction, setAuction] = useState<Opportunity | null>(null);
     const [bids, setBids] = useState<Bid[]>(mockBids);

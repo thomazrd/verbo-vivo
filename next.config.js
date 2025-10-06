@@ -32,6 +32,10 @@ const nextConfig = {
        {
         protocol: 'https',
         hostname: 'dynamic.tiggomark.com.br',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.abibliadigital.com.br',
       }
     ],
   },

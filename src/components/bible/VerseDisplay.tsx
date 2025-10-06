@@ -37,6 +37,8 @@ interface VerseDisplayProps {
   onToggleFullscreen: () => void;
 }
 
+const ABIBLIA_API_URL = 'https://www.abibliadigital.com.br/api';
+
 export function VerseDisplay({ 
   version, 
   book, 
@@ -91,7 +93,9 @@ export function VerseDisplay({
       setError(null);
       setChapterData(null);
       try {
-        const response = await axios.get(`/api/bible/verses/${version.id}/${book.abbrev.pt}/${chapter}`);
+        const response = await axios.get(`${ABIBLIA_API_URL}/verses/${version.id}/${book.abbrev.pt}/${chapter}`, {
+            headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_ABIBLIA_API_TOKEN}` },
+        });
         setChapterData(response.data);
       } catch (err) {
         console.error("Erro ao buscar capítulo:", err);

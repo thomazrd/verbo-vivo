@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -13,6 +14,8 @@ interface VerseViewerProps {
   verseReference: string;
   isOpen: boolean;
 }
+
+const ABIBLIA_API_URL = 'https://www.abibliadigital.com.br/api';
 
 // Função para extrair informações da referência. Ex: "Gn 1:1-5" ou "1 Crônicas 23"
 function parseVerseReference(ref: string) {
@@ -64,7 +67,9 @@ export function VerseViewer({ verseReference, isOpen }: VerseViewerProps) {
       }
       
       try {
-        const response = await axios.get(`/api/bible/verses/${version.id}/${parsedRef.bookAbbrev}/${parsedRef.chapter}`);
+        const response = await axios.get(`${ABIBLIA_API_URL}/verses/${version.id}/${parsedRef.bookAbbrev}/${parsedRef.chapter}`, {
+            headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_ABIBLIA_API_TOKEN}` },
+        });
         setChapterData(response.data);
       } catch (err) {
         console.error("Erro ao buscar versículos:", err);

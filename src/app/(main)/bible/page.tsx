@@ -7,7 +7,7 @@ import type { BibleBook, BibleVersion } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BookMarked, Menu, CheckCircle } from 'lucide-react';
 import { VerseDisplay } from '@/components/bible/VerseDisplay';
-import BookSelector from '@/components/bible/BookSelector';
+import { BookSelector } from '@/components/bible/BookSelector';
 import { ChapterGrid } from '@/components/bible/ChapterGrid';
 import { VersionSelector } from '@/components/bible/VersionSelector';
 import { useWindowSize } from '@/hooks/use-window-size';
@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useTranslation } from 'react-i18next';
 import { useAiCreditManager } from '@/hooks/use-ai-credit-manager';
 import { OutOfCreditsModal } from '@/components/common/OutOfCreditsModal';
+import axios from 'axios';
 
 function BibleReaderContent() {
   const router = useRouter();
@@ -80,10 +81,10 @@ function BibleReaderContent() {
   useEffect(() => {
     const fetchBooks = async () => {
       try {
-        const response = await fetch('/api/bible/books');
-        if (!response.ok) throw new Error('Network response was not ok');
-        const data = await response.json();
-        setAllBooks(data);
+        const response = await axios.get('https://www.abibliadigital.com.br/api/books', {
+            headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_ABIBLIA_API_TOKEN}` },
+        });
+        setAllBooks(response.data);
       } catch (err) {
         console.error("Erro ao buscar livros:", err);
       }

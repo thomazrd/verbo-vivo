@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -18,6 +19,8 @@ interface VersionSelectorProps {
   onVersionChange: (version: BibleVersion) => void;
 }
 
+const ABIBLIA_API_URL = 'https://www.abibliadigital.com.br/api';
+
 export function VersionSelector({ selectedVersion, onVersionChange }: VersionSelectorProps) {
   const [versions, setVersions] = useState<BibleVersion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,10 +34,21 @@ export function VersionSelector({ selectedVersion, onVersionChange }: VersionSel
     const fetchVersions = async () => {
       try {
         setLoading(true);
-        const response = await axios.get<BibleVersion[]>(`/api/bible/versions?lang=${lang}`);
-        setVersions(response.data);
-        if (response.data.length > 0 && selectedVersion.language !== lang) {
-            onVersionChange(response.data[0]);
+        const response = await axios.get(`${ABIBLIA_API_URL}/versions`, {
+            headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_ABIBLIA_API_TOKEN}` },
+        });
+
+        // abibliadigital.com.br returns an array of objects like { version: 'acf', verses: 31102 }
+        const normalizedVersions = response.data.map((v: any) => ({
+            id: v.version,
+            name: v.version.toUpperCase(),
+            language: 'pt', // Assuming 'pt' for all versions from this API
+            apiSource: 'abibliadigital',
+        }));
+        setVersions(normalizedVersions);
+        
+        if (selectedVersion.language !== 'pt' && normalizedVersions.length > 0) {
+            onVersionChange(normalizedVersions[0]);
         }
       } catch (error) {
         console.error("Erro ao buscar versões:", error);

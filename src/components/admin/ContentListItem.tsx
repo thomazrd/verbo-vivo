@@ -95,14 +95,6 @@ export function ContentListItem({ content }: ContentListItemProps) {
         <p className="text-sm text-muted-foreground">Atualizado {timeAgo}</p>
       </div>
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => router.push(`/admin/content/edit/${content.id}`)}
-        >
-          <Edit className="h-4 w-4" />
-          <span className="sr-only">Editar</span>
-        </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="icon">

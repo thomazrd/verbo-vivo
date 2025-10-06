@@ -23,7 +23,7 @@ function AuctionCard({ auction }: { auction: Auction }) {
         }).format(value);
     }
   return (
-    <Link href={`/auctions/board/${auction.id}`} className="group">
+    <Link href={`/auctions/board?boardId=${auction.id}`} className="group">
       <Card className="hover:border-primary/50 transition-colors">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg group-hover:text-primary">{auction.itemName}</CardTitle>

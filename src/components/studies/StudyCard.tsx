@@ -24,7 +24,7 @@ export function StudyCard({ study, className }: StudyCardProps) {
     : "Recentemente";
 
   return (
-    <Link href={`/studies/${study.id}`} className={cn("group block h-full", className)}>
+    <Link href={`/studies?studyId=${study.id}`} className={cn("group block h-full", className)}>
       <Card className="flex h-full flex-col overflow-hidden transition-all duration-300 ease-in-out group-hover:shadow-lg">
         <div className="aspect-video overflow-hidden relative bg-muted">
           <Image

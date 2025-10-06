@@ -1,11 +1,2 @@
-"use client";
-
-import { MissionClient } from "@/components/battle-plans/MissionClient";
-import { useParams } from "next/navigation";
-
-export default function MissionPage() {
-    const params = useParams();
-    const userPlanId = params.userPlanId as string;
-    
-    return <MissionClient userPlanId={userPlanId} />;
-}
+// This file is being replaced by src/app/(main)/battle-plans/mission/page.tsx
+// to support static export.

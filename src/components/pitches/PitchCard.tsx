@@ -24,7 +24,7 @@ export function PitchCard({ pitch }: PitchCardProps) {
     }
 
     return (
-        <Link href={`/pitches/${pitch.id}`} className="group">
+        <Link href={`/pitches?pitchId=${pitch.id}`} className="group">
             <Card className="h-full flex flex-col hover:border-primary transition-colors">
                 <CardHeader>
                     <div className="flex justify-between items-start">

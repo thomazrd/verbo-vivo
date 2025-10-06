@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useFieldArray, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -68,7 +68,9 @@ function BibleVerseSelector({ fieldIndex, control, setValue }: { fieldIndex: num
     useEffect(() => {
         const fetchBooks = async () => {
             try {
-                const response = await axios.get('/api/bible/books');
+                const response = await axios.get('https://www.abibliadigital.com.br/api/books', {
+                    headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_ABIBLIA_API_TOKEN}` }
+                });
                 setBooks(response.data);
                  if (details?.book?.name && !details?.book?.chapters) {
                     const fullBookData = response.data.find((b: BibleBook) => b.name === details.book.name);
@@ -368,7 +370,7 @@ export function CreateBattlePlanWizard({ planId }: { planId?: string }) {
   }, [isEditing]);
 
   useEffect(() => {
-    if (isEditing && user) {
+    if (isEditing && user && planId) {
       const fetchPlan = async () => {
         setIsLoading(true);
         try {

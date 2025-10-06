@@ -58,8 +58,9 @@ export function BattlePlanCard({ plan }: BattlePlanCardProps) {
         } 
       : plan as BattlePlan;
 
-  const linkHref = isUserBattlePlan(plan) ? `/battle-plans/mission/${plan.id}` : `/battle-plans/${plan.id}`;
+  const linkHref = isUserBattlePlan(plan) ? `/battle-plans/mission?userPlanId=${plan.id}` : `/battle-plans?planId=${plan.id}`;
   const isCreator = user?.uid === basePlan.creatorId;
+  const editLink = `/battle-plans/edit?planId=${basePlan.id}`;
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -118,7 +119,7 @@ export function BattlePlanCard({ plan }: BattlePlanCardProps) {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
-                      <DropdownMenuItem onClick={() => window.location.href = `/battle-plans/edit/${basePlan.id}`}>
+                      <DropdownMenuItem onClick={() => window.location.href = editLink}>
                         <Pencil className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>

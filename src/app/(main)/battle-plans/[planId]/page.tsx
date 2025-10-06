@@ -1,11 +1,2 @@
-"use client";
-
-import { BattlePlanDetailClient } from "@/components/battle-plans/BattlePlanDetailClient";
-import { useParams } from "next/navigation";
-
-export default function BattlePlanDetailPage() {
-    const params = useParams();
-    const planId = params.planId as string;
-
-    return <BattlePlanDetailClient planId={planId} />;
-}
+// This file is being replaced by src/app/(main)/battle-plans/page.tsx
+// to support static export.

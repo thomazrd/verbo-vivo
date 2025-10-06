@@ -16,7 +16,7 @@ export function PlanItem({ plan }: PlanItemProps) {
   const progress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 
   return (
-    <Link href={`/plans/${plan.id}`} className="block">
+    <Link href={`/plans?planId=${plan.id}`} className="block">
       <Card className="transition-all hover:shadow-md hover:border-primary/50">
         <div className="flex items-center justify-between p-6">
           <div className="flex items-center gap-4">

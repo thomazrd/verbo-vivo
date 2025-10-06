@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -29,6 +30,13 @@ const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
+    }).format(value);
+}
+
+const formatCurrencyUSD = (value: number) => {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
     }).format(value);
 }
 
@@ -65,6 +73,9 @@ export default function WalletPage() {
                            <span>{formatCurrency(balance)}</span>
                            <span className="text-3xl font-semibold opacity-80">CNT</span>
                         </div>
+                        <p className="text-lg text-secondary-foreground/70 mt-2">
+                            ≈ {formatCurrencyUSD(balance)}
+                        </p>
                     </CardContent>
                     <CardFooter className="gap-2">
                         <Button className="w-full bg-primary-foreground/20 hover:bg-primary-foreground/30 text-secondary-foreground">

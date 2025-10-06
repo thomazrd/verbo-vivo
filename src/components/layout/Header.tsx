@@ -3,6 +3,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
@@ -82,8 +83,8 @@ export function Header() {
           <SheetContent side="left" className="flex flex-col p-0">
             <div className="flex h-16 items-center border-b px-4 shrink-0">
               <Link href="/home" className="flex items-center gap-2 font-semibold">
-                <Briefcase className="h-6 w-6 text-primary" />
-                <span className="">Aura</span>
+                <Image src="https://dynamic.tiggomark.com.br/images/logo-nexus.png" alt="NexusKey Logo" width={24} height={24} />
+                <span className="">NexusKey</span>
               </Link>
             </div>
             <ScrollArea className="flex-1">

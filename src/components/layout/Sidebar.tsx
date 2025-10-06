@@ -3,6 +3,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Briefcase,
@@ -58,8 +59,8 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
       <div className="flex h-full max-h-screen flex-col gap-2">
         <div className="flex h-16 items-center border-b px-4 lg:px-6 shrink-0">
           <Link href="/home" className="flex items-center gap-2 font-semibold">
-            <Briefcase className="h-6 w-6 text-primary" />
-            {!isCollapsed && <span className="">Aura</span>}
+            <Image src="https://dynamic.tiggomark.com.br/images/logo-nexus.png" alt="NexusKey Logo" width={24} height={24} />
+            {!isCollapsed && <span className="">NexusKey</span>}
           </Link>
         </div>
 

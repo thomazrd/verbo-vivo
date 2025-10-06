@@ -1,6 +1,6 @@
-# Arquitetura Técnica Detalhada: Aura
+# Arquitetura Técnica Detalhada: NexusKey
 
-A aplicação "Aura" é uma plataforma web moderna e interativa, construída com uma arquitetura full-stack baseada em JavaScript/TypeScript, que integra de forma coesa tecnologias de frontend, backend serverless e inteligência artificial.
+A aplicação "NexusKey" é uma plataforma web moderna e interativa, construída com uma arquitetura full-stack baseada em JavaScript/TypeScript, que integra de forma coesa tecnologias de frontend, backend serverless e inteligência artificial.
 
 ---
 
@@ -21,8 +21,7 @@ A aplicação "Aura" é uma plataforma web moderna e interativa, construída com
     *   **Banco de Dados:** **Firestore**. Um banco de dados NoSQL, escalável e em tempo real, que armazena todos os dados da aplicação, incluindo perfis de usuário (`users`), comunidades (`congregations`), publicações (`posts`), artigos, planos de estudo e muito mais.
     *   **Autenticação:** **Firebase Authentication**. Gerencia todo o ciclo de vida do usuário, incluindo cadastro, login e gerenciamento de sessões. A implementação atual suporta autenticação por Email/Senha e provedor social (Google).
     *   **Armazenamento de Arquivos:** **Firebase Storage**. Utilizado para armazenar arquivos binários enviados pelos usuários, como avatares de perfil e imagens de capa para os artigos do blog.
-    *   **Lógica Serverless:** **Cloud Functions for Firebase**. Utilizadas para executar código de backend seguro em resposta a eventos (gatilhos do Firestore) ou a chamadas diretas da aplicação (Funções Chamáveis). O principal caso de uso implementado é o sistema de notificações, que reage a eventos como novos likes e comentários para notificar os usuários.
-    *   **Hosting:** **Firebase Hosting** com integração para Frameworks. O projeto está configurado para o deploy otimizado da aplicação Next.js, gerenciando a divisão entre assets estáticos, funções de renderização no servidor e componentes de API.
+    *   **Hosting:** **Firebase Hosting**. O projeto está configurado para o deploy otimizado da aplicação Next.js.
 
 #### **3. Inteligência Artificial (Funcionalidades Generativas)**
 

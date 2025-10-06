@@ -27,12 +27,14 @@ import {
   Gavel,
   ShoppingCart,
   Video, // Adicionado
+  Wallet, // Adicionado
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
 export const mainNavItems = (t: TFunction) => [
   { href: "/home", label: t('nav_home'), icon: Home },
   { href: "/opportunities", label: "Oportunidades", icon: Target },
+  { href: "/wallet", label: "Carteira", icon: Wallet },
   { href: "/events", label: "Eventos", icon: CalendarPlus },
   { href: "/auctions/dashboard", label: "Leilões", icon: Gavel },
   { href: "/network-graph", label: 'Pesquisa de Rede', icon: Network },

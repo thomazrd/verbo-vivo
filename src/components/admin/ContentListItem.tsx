@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Edit, Trash2, FileText, Video, Newspaper, Image as ImageIcon } from "lucide-react";
+import { Trash2, FileText, Video, Newspaper, Image as ImageIcon } from "lucide-react";
 
 interface ContentListItemProps {
   content: Content;

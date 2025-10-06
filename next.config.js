@@ -1,8 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
-  reactStrictMode: false,
-  transpilePackages: ['recharts', 'embla-carousel-react'],
+  transpilePackages: ['embla-carousel-react'],
   typescript: {
     // !! ATENÇÃO !!
     // Permite que builds de produção sejam concluídas com sucesso mesmo que

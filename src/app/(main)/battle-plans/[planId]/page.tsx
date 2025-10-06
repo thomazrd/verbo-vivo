@@ -1,9 +1,11 @@
-
 "use client";
 
-import { BattlePlanDetailClient } from '@/components/battle-plans/BattlePlanDetailClient';
+import { BattlePlanDetailClient } from "@/components/battle-plans/BattlePlanDetailClient";
+import { useParams } from "next/navigation";
 
-export default function BattlePlanDetailPage({ params }: { params: { planId: string } }) {
-  // O componente cliente irá buscar todos os dados necessários
-  return <BattlePlanDetailClient planId={params.planId} />;
+export default function BattlePlanDetailPage() {
+    const params = useParams();
+    const planId = params.planId as string;
+
+    return <BattlePlanDetailClient planId={planId} />;
 }

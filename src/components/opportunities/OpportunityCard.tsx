@@ -3,7 +3,6 @@
 
 import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { ArrowRight, LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Image from 'next/image';
@@ -17,6 +16,8 @@ export interface Opportunity {
   details: { label: string; value: string }[];
   link?: string;
   imageUrl?: string;
+  value: number; // For sorting and filtering
+  createdAt: Date;
 }
 
 interface OpportunityCardProps {
@@ -32,17 +33,6 @@ export function OpportunityCard({ opportunity }: OpportunityCardProps) {
   return (
     <Link href={link} className="group block h-full">
       <Card className="flex flex-col h-full hover:shadow-md transition-colors duration-300 ease-in-out">
-        {imageUrl && (
-            <div className="aspect-video w-full relative overflow-hidden rounded-t-lg">
-                <Image
-                    src={imageUrl}
-                    alt={title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    data-ai-hint="opportunity image"
-                />
-            </div>
-        )}
         <CardHeader>
           <Badge variant="secondary" className="w-fit mb-2">{type}</Badge>
           <CardTitle className="text-lg leading-tight group-hover:text-primary transition-colors">{title}</CardTitle>

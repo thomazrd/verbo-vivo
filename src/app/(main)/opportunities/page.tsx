@@ -24,7 +24,7 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor', value: 'R$ 380.000,00' },
       { label: 'Local', value: 'São Paulo, SP' }
     ],
-    imageUrl: 'https://placehold.co/800x600/ffd700/000000.png?text=Ouro',
+    imageUrl: 'https://dynamic.tiggomark.com.br/images/ouro.jpg',
     value: 380000,
     createdAt: new Date('2024-07-28T10:00:00Z'),
   },

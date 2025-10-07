@@ -32,20 +32,28 @@ export function OpportunityCard({ opportunity }: OpportunityCardProps) {
 
   return (
     <Link href={link} className="group block h-full">
-      <Card className="flex flex-col h-full hover:shadow-md transition-colors duration-300 ease-in-out">
-        <CardHeader>
-          <Badge variant="secondary" className="w-fit mb-2">{type}</Badge>
-          <CardTitle className="text-lg leading-tight group-hover:text-primary transition-colors">{title}</CardTitle>
+      <Card className="flex flex-col h-full hover:shadow-md hover:border-primary transition-all duration-300 ease-in-out">
+        <CardHeader className="flex-row items-start gap-4 space-y-0 pb-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 shrink-0">
+              <Icon className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="text-base leading-tight mb-1 group-hover:text-primary transition-colors">{title}</CardTitle>
+              <Badge variant="secondary">{type}</Badge>
+            </div>
         </CardHeader>
-        <CardContent className="flex-grow">
-          <CardDescription className="line-clamp-3">
-            {description}
-          </CardDescription>
+        <CardContent className="flex-grow space-y-3">
+          {details.map((detail) => (
+            <div key={detail.label} className="flex justify-between items-baseline text-sm">
+              <span className="text-muted-foreground">{detail.label}:</span>
+              <span className="font-semibold text-right">{detail.value}</span>
+            </div>
+          ))}
         </CardContent>
         <CardFooter>
-          <div className="text-sm font-semibold text-primary flex items-center">
-            Ver Detalhes
-            <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+          <div className="text-sm font-semibold text-primary/80 group-hover:text-primary flex items-center transition-colors">
+            Ver mais
+            <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
           </div>
         </CardFooter>
       </Card>

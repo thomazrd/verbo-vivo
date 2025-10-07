@@ -1,18 +1,17 @@
 
 "use client";
 
-import { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useState, useEffect, Suspense, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { OpportunityCard, type Opportunity } from "@/components/opportunities/OpportunityCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory, ArrowLeft, Loader2, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
-
+import { FilterModal, type Filters } from '@/components/opportunities/FilterModal';
 
 const mockOpportunities: Opportunity[] = [
   {
@@ -25,7 +24,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor', value: 'R$ 380.000,00' },
       { label: 'Local', value: 'São Paulo, SP' }
     ],
-    imageUrl: 'https://placehold.co/800x600/ffd700/000000.png?text=Ouro'
+    imageUrl: 'https://placehold.co/800x600/ffd700/000000.png?text=Ouro',
+    value: 380000,
+    createdAt: new Date('2024-07-28T10:00:00Z'),
   },
   {
     id: 'cobertura-rio',
@@ -37,7 +38,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor', value: 'R$ 8.500.000,00' },
       { label: 'Local', value: 'Rio de Janeiro, RJ' }
     ],
-    imageUrl: 'https://placehold.co/800x600/3b82f6/ffffff.png?text=Im%C3%B3vel'
+    imageUrl: 'https://placehold.co/800x600/3b82f6/ffffff.png?text=Im%C3%B3vel',
+    value: 8500000,
+    createdAt: new Date('2024-07-27T15:30:00Z'),
   },
   {
     id: 'fintech-ia-seed',
@@ -49,7 +52,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Investimento', value: 'R$ 500.000,00' },
       { label: 'Setor', value: 'Tecnologia' }
     ],
-    imageUrl: 'https://placehold.co/800x600/10b981/ffffff.png?text=Startup'
+    imageUrl: 'https://placehold.co/800x600/10b981/ffffff.png?text=Startup',
+    value: 500000,
+    createdAt: new Date('2024-07-29T09:00:00Z'),
   },
   {
     id: 'jantar-clevel',
@@ -61,7 +66,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor por Assento', value: 'R$ 25.000,00' },
       { label: 'Data', value: '25/10/2024' }
     ],
-    imageUrl: 'https://placehold.co/800x600/8b5cf6/ffffff.png?text=Evento'
+    imageUrl: 'https://placehold.co/800x600/8b5cf6/ffffff.png?text=Evento',
+    value: 25000,
+    createdAt: new Date('2024-07-20T18:00:00Z'),
   },
   {
     id: 'leilao-relogio-raro',
@@ -73,7 +80,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
       { label: 'Status', value: 'Aberto' }
     ],
-    imageUrl: 'https://placehold.co/800x600/475569/ffffff.png?text=Leil%C3%A3o'
+    imageUrl: 'https://placehold.co/800x600/475569/ffffff.png?text=Leil%C3%A3o',
+    value: 1200000,
+    createdAt: new Date('2024-07-26T12:00:00Z'),
   },
   {
     id: 'arte-abaporu',
@@ -85,7 +94,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor', value: 'Sob Consulta' },
       { label: 'Tipo', value: 'Venda Direta' }
     ],
-    imageUrl: 'https://placehold.co/800x600/ec4899/ffffff.png?text=Arte'
+    imageUrl: 'https://placehold.co/800x600/ec4899/ffffff.png?text=Arte',
+    value: 999999999, // High value for sorting
+    createdAt: new Date('2024-07-15T11:00:00Z'),
   },
   {
     id: 'lote-esmeraldas-colombia',
@@ -97,7 +108,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor', value: 'R$ 250.000,00' },
       { label: 'Origem', value: 'Colômbia' }
     ],
-    imageUrl: 'https://placehold.co/800x600/22c55e/ffffff.png?text=Esmeraldas'
+    imageUrl: 'https://placehold.co/800x600/22c55e/ffffff.png?text=Esmeraldas',
+    value: 250000,
+    createdAt: new Date('2024-07-25T14:00:00Z'),
   },
   {
     id: 'holding-agro',
@@ -109,7 +122,9 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Investimento', value: 'R$ 12.000.000,00' },
       { label: 'EBITDA (12M)', value: 'R$ 28.000.000,00' }
     ],
-    imageUrl: 'https://placehold.co/800x600/84cc16/ffffff.png?text=Agro'
+    imageUrl: 'https://placehold.co/800x600/84cc16/ffffff.png?text=Agro',
+    value: 12000000,
+    createdAt: new Date('2024-07-22T16:00:00Z'),
   },
   {
     id: 'frota-executiva-bh',
@@ -121,51 +136,117 @@ const mockOpportunities: Opportunity[] = [
       { label: 'Valor do Lote', value: 'R$ 1.800.000,00' },
       { label: 'Local', value: 'Belo Horizonte, MG' }
     ],
-    imageUrl: 'https://placehold.co/800x600/64748b/ffffff.png?text=Frota'
+    imageUrl: 'https://placehold.co/800x600/64748b/ffffff.png?text=Frota',
+    value: 1800000,
+    createdAt: new Date('2024-07-24T18:00:00Z'),
   }
 ];
 
 
 function OpportunityList() {
+    const [searchTerm, setSearchTerm] = useState('');
+    const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+    const [activeFilters, setActiveFilters] = useState<Filters>({
+        types: [],
+        minVal: '',
+        maxVal: '',
+        sortBy: 'recent',
+    });
+
+    const filteredAndSortedOpportunities = useMemo(() => {
+        let opportunities = mockOpportunities;
+
+        // Search term filter
+        if (searchTerm) {
+            const lowercasedSearch = searchTerm.toLowerCase();
+            opportunities = opportunities.filter(opp => 
+                opp.title.toLowerCase().includes(lowercasedSearch) ||
+                opp.description.toLowerCase().includes(lowercasedSearch)
+            );
+        }
+
+        // Type filter
+        if (activeFilters.types.length > 0) {
+            opportunities = opportunities.filter(opp => activeFilters.types.includes(opp.type));
+        }
+
+        // Min value filter
+        if (activeFilters.minVal) {
+            const min = parseFloat(activeFilters.minVal);
+            opportunities = opportunities.filter(opp => opp.value >= min);
+        }
+        
+        // Max value filter
+        if (activeFilters.maxVal) {
+            const max = parseFloat(activeFilters.maxVal);
+            opportunities = opportunities.filter(opp => opp.value <= max);
+        }
+
+        // Sorting
+        switch(activeFilters.sortBy) {
+            case 'recent':
+                opportunities.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+                break;
+            case 'oldest':
+                opportunities.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+                break;
+            case 'highest_value':
+                opportunities.sort((a, b) => b.value - a.value);
+                break;
+            case 'lowest_value':
+                opportunities.sort((a, b) => a.value - b.value);
+                break;
+        }
+
+        return opportunities;
+    }, [searchTerm, activeFilters]);
+
     return (
-    <div className="container mx-auto max-w-7xl py-8 px-4">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">Feed de Oportunidades</h1>
-        <p className="mt-1 text-muted-foreground">
-          Explore um fluxo curado de negócios, ativos e propostas de investimento.
-        </p>
-      </div>
-
-      <div className="mb-6 flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar por palavra-chave..." className="pl-10 h-11" />
+    <>
+        <div className="container mx-auto max-w-7xl py-8 px-4">
+        <div className="mb-8">
+            <h1 className="text-3xl font-bold tracking-tight">Feed de Oportunidades</h1>
+            <p className="mt-1 text-muted-foreground">
+            Explore um fluxo curado de negócios, ativos e propostas de investimento.
+            </p>
         </div>
-        <div className="flex gap-4">
-          <Select>
-            <SelectTrigger className="w-full md:w-[180px] h-11">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4"/>
-                <SelectValue placeholder="Filtrar por tipo" />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os Tipos</SelectItem>
-              <SelectItem value="asset_sale">Venda de Ativo</SelectItem>
-              <SelectItem value="real_estate">Imóvel de Luxo</SelectItem>
-              <SelectItem value="startup">Investimento em Startup</SelectItem>
-              <SelectItem value="auction">Leilão</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {mockOpportunities.map((opp) => (
-          <OpportunityCard key={opp.id} opportunity={opp} />
-        ))}
-      </div>
-    </div>
+        <div className="mb-6 flex flex-col md:flex-row gap-4">
+            <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+                placeholder="Buscar por palavra-chave..." 
+                className="pl-10 h-11" 
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+            />
+            </div>
+            <div className="flex gap-4">
+                <Button 
+                    variant="outline" 
+                    className="w-full md:w-auto h-11"
+                    onClick={() => setIsFilterModalOpen(true)}
+                >
+                    <Filter className="mr-2 h-4 w-4"/>
+                    Filtros
+                </Button>
+            </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredAndSortedOpportunities.map((opp) => (
+            <OpportunityCard key={opp.id} opportunity={opp} />
+            ))}
+        </div>
+        </div>
+        <FilterModal
+            isOpen={isFilterModalOpen}
+            onClose={() => setIsFilterModalOpen(false)}
+            onApplyFilters={setActiveFilters}
+            currentFilters={activeFilters}
+            allTypes={[...new Set(mockOpportunities.map(opp => opp.type))]}
+        />
+    </>
   );
 }
 
@@ -184,7 +265,7 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
         )
     }
 
-    const { type, title, description, icon: Icon, details } = opportunity;
+    const { type, title, description, icon: Icon, details, imageUrl } = opportunity;
 
     return (
         <div className="container mx-auto max-w-3xl py-8 px-4">
@@ -193,10 +274,10 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                 Voltar para Oportunidades
             </Button>
             <Card>
-                {opportunity.imageUrl && (
+                {imageUrl && (
                     <div className="aspect-video w-full relative overflow-hidden rounded-t-lg">
                         <Image
-                            src={opportunity.imageUrl}
+                            src={imageUrl}
                             alt={title}
                             fill
                             className="object-cover"

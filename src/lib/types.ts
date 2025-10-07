@@ -12,6 +12,8 @@ export interface Opportunity {
   details: { label: string; value: string }[];
   link?: string;
   imageUrl?: string;
+  value: number; // For sorting and filtering
+  createdAt: Date;
 }
 
 export interface BibleVerse {

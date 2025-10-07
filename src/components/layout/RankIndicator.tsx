@@ -23,7 +23,7 @@ export function RankIndicator({ isCollapsed }: WalletBalanceIndicatorProps) {
     const { userProfile } = useAuth();
     const [isVisible, setIsVisible] = useState(true);
 
-    const balance = 15500;
+    const balance = 1000000;
     const Icon = Wallet;
     const iconColor = "text-primary";
 

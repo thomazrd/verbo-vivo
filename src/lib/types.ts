@@ -11,6 +11,7 @@ export interface Opportunity {
   icon: LucideIcon;
   details: { label: string; value: string }[];
   link?: string;
+  imageUrl?: string;
 }
 
 export interface BibleVerse {

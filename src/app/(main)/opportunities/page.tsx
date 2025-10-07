@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
 
 
 const mockOpportunities: Opportunity[] = [
@@ -23,7 +24,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor', value: 'R$ 380.000,00' },
       { label: 'Local', value: 'São Paulo, SP' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/ffd700/000000.png?text=Ouro'
   },
   {
     id: 'cobertura-rio',
@@ -34,7 +36,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor', value: 'R$ 8.500.000,00' },
       { label: 'Local', value: 'Rio de Janeiro, RJ' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/3b82f6/ffffff.png?text=Im%C3%B3vel'
   },
   {
     id: 'fintech-ia-seed',
@@ -45,7 +48,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Investimento', value: 'R$ 500.000,00' },
       { label: 'Setor', value: 'Tecnologia' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/10b981/ffffff.png?text=Startup'
   },
   {
     id: 'jantar-clevel',
@@ -56,7 +60,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor por Assento', value: 'R$ 25.000,00' },
       { label: 'Data', value: '25/10/2024' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/8b5cf6/ffffff.png?text=Evento'
   },
   {
     id: 'leilao-relogio-raro',
@@ -67,7 +72,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
       { label: 'Status', value: 'Aberto' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/475569/ffffff.png?text=Leil%C3%A3o'
   },
   {
     id: 'arte-abaporu',
@@ -78,7 +84,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor', value: 'Sob Consulta' },
       { label: 'Tipo', value: 'Venda Direta' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/ec4899/ffffff.png?text=Arte'
   },
   {
     id: 'lote-esmeraldas-colombia',
@@ -89,7 +96,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor', value: 'R$ 250.000,00' },
       { label: 'Origem', value: 'Colômbia' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/22c55e/ffffff.png?text=Esmeraldas'
   },
   {
     id: 'holding-agro',
@@ -100,7 +108,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Investimento', value: 'R$ 12.000.000,00' },
       { label: 'EBITDA (12M)', value: 'R$ 28.000.000,00' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/84cc16/ffffff.png?text=Agro'
   },
   {
     id: 'frota-executiva-bh',
@@ -111,7 +120,8 @@ const mockOpportunities: Opportunity[] = [
     details: [
       { label: 'Valor do Lote', value: 'R$ 1.800.000,00' },
       { label: 'Local', value: 'Belo Horizonte, MG' }
-    ]
+    ],
+    imageUrl: 'https://placehold.co/800x600/64748b/ffffff.png?text=Frota'
   }
 ];
 
@@ -177,12 +187,23 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
     const { type, title, description, icon: Icon, details } = opportunity;
 
     return (
-        <div className="container mx-auto max-w-2xl py-8 px-4">
+        <div className="container mx-auto max-w-3xl py-8 px-4">
              <Button variant="ghost" onClick={() => router.push('/opportunities')} className="mb-4">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Voltar para Oportunidades
             </Button>
             <Card>
+                {opportunity.imageUrl && (
+                    <div className="aspect-video w-full relative overflow-hidden rounded-t-lg">
+                        <Image
+                            src={opportunity.imageUrl}
+                            alt={title}
+                            fill
+                            className="object-cover"
+                            data-ai-hint="opportunity image"
+                        />
+                    </div>
+                )}
                 <CardHeader>
                     <div className="flex justify-between items-start gap-4">
                          <div>

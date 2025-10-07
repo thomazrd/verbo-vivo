@@ -10,6 +10,7 @@ import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Pa
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
+import { Badge } from '@/components/ui/badge';
 
 
 const mockOpportunities: Opportunity[] = [

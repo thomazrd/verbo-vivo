@@ -1,10 +1,15 @@
 
 "use client";
 
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { OpportunityCard, type Opportunity } from "@/components/opportunities/OpportunityCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory } from "lucide-react";
+import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory, ArrowLeft, Loader2, Info } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
 
 
 const mockOpportunities: Opportunity[] = [
@@ -110,8 +115,8 @@ const mockOpportunities: Opportunity[] = [
 ];
 
 
-export default function OpportunitiesPage() {
-  return (
+function OpportunityList() {
+    return (
     <div className="container mx-auto max-w-7xl py-8 px-4">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Feed de Oportunidades</h1>
@@ -151,4 +156,75 @@ export default function OpportunitiesPage() {
       </div>
     </div>
   );
+}
+
+function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
+    const router = useRouter();
+    const opportunity = mockOpportunities.find(opp => opp.id === opportunityId);
+
+    if (!opportunity) {
+        return (
+            <div className="container mx-auto max-w-2xl py-8 px-4 text-center">
+                 <h2 className="text-2xl font-bold">Oportunidade não encontrada</h2>
+                 <Button variant="link" onClick={() => router.push('/opportunities')}>
+                    Voltar para a lista
+                 </Button>
+            </div>
+        )
+    }
+
+    const { type, title, description, icon: Icon, details } = opportunity;
+
+    return (
+        <div className="container mx-auto max-w-2xl py-8 px-4">
+             <Button variant="ghost" onClick={() => router.push('/opportunities')} className="mb-4">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Voltar para Oportunidades
+            </Button>
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-start gap-4">
+                         <div>
+                            <Badge variant="secondary">{type}</Badge>
+                            <CardTitle className="text-3xl mt-2">{title}</CardTitle>
+                        </div>
+                        <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-primary/10 shrink-0">
+                            <Icon className="h-8 w-8 text-primary" />
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <p className="text-lg text-muted-foreground">{description}</p>
+                     <div className="pt-4 border-t space-y-3">
+                        <h3 className="font-semibold">Detalhes</h3>
+                         {details.map((detail, index) => (
+                            <div key={index} className="flex justify-between items-baseline text-sm">
+                                <span className="text-muted-foreground">{detail.label}:</span>
+                                <span className="font-semibold text-right">{detail.value}</span>
+                            </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    )
+}
+
+function OpportunitiesPageContent() {
+    const searchParams = useSearchParams();
+    const opportunityId = searchParams.get('opportunityId');
+
+    if (opportunityId) {
+        return <OpportunityDetail opportunityId={opportunityId} />;
+    }
+
+    return <OpportunityList />;
+}
+
+export default function OpportunitiesPage() {
+    return (
+        <Suspense fallback={<div className="flex h-full w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>}>
+            <OpportunitiesPageContent />
+        </Suspense>
+    );
 }

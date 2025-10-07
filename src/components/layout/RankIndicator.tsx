@@ -1,24 +1,31 @@
 
 "use client";
 
-import { LucideIcon, Crown } from 'lucide-react';
+import { useState } from 'react';
+import { LucideIcon, Crown, Wallet, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
 import { Button } from '../ui/button';
-import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/hooks/use-auth';
 
-interface RankIndicatorProps {
+interface WalletBalanceIndicatorProps {
   isCollapsed: boolean;
 }
 
-export function RankIndicator({ isCollapsed }: RankIndicatorProps) {
-    const { t } = useTranslation();
+const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value);
+}
 
-    const rankName = "Membro Premium";
-    const negotiations = 54;
-    const Icon = Crown;
-    const iconColor = "text-amber-500";
+export function RankIndicator({ isCollapsed }: WalletBalanceIndicatorProps) {
+    const { userProfile } = useAuth();
+    const [isVisible, setIsVisible] = useState(true);
+
+    const balance = userProfile?.aiCredits ?? 0;
+    const Icon = Wallet;
+    const iconColor = "text-primary";
 
     if (isCollapsed) {
         return (
@@ -32,8 +39,8 @@ export function RankIndicator({ isCollapsed }: RankIndicatorProps) {
                         </div>
                     </TooltipTrigger>
                     <TooltipContent side="right">
-                        <p className="font-semibold">{rankName}</p>
-                        <p>{negotiations} negociações</p>
+                        <p className="font-semibold">Saldo</p>
+                        <p>{formatCurrency(balance)} CNT</p>
                     </TooltipContent>
                 </Tooltip>
             </TooltipProvider>
@@ -41,12 +48,17 @@ export function RankIndicator({ isCollapsed }: RankIndicatorProps) {
     }
 
   return (
-    <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all bg-accent/10 mx-2 my-1">
+    <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-muted-foreground transition-all bg-accent/10 mx-2 my-1">
       <Icon className={cn("h-6 w-6 shrink-0", iconColor)} />
-      <div className='flex flex-col'>
-        <span className="text-base font-bold text-foreground leading-tight">{rankName}</span>
-        <span className="text-xs text-foreground/80">{negotiations} negociações</span>
+      <div className='flex flex-col flex-1 min-w-0'>
+        <span className="text-xs text-foreground/80 leading-tight">Saldo CNT</span>
+         <span className="text-base font-bold text-foreground leading-tight truncate">
+            {isVisible ? `${formatCurrency(balance)}` : '•••••'}
+         </span>
       </div>
+       <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setIsVisible(!isVisible)}>
+        {isVisible ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
+       </Button>
     </div>
   );
 }

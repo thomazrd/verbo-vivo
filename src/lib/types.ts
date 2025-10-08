@@ -17,6 +17,7 @@ export interface Opportunity {
   advertiserName?: string;
   advertiserAvatar?: string;
   advertiserReputation?: 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
+  advertiserRating?: number;
 }
 
 export interface BibleVerse {

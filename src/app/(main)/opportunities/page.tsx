@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { OpportunityCard, type Opportunity } from "@/components/opportunities/OpportunityCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory, ArrowLeft, Loader2, Info } from "lucide-react";
+import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory, ArrowLeft, Loader2, Info, Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import Image from 'next/image';
 import { FilterModal, type Filters } from '@/components/opportunities/FilterModal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const mockOpportunities: Opportunity[] = [
   {
@@ -23,8 +24,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Ouro puro (999.9) com certificado de autenticidade. Ideal para diversificação de portfólio e proteção contra inflação.',
     icon: Gem,
     details: [
-      { label: 'Valor', value: 'R$ 380.000,00' },
-      { label: 'Local', value: 'São Paulo, SP' }
+      { label: 'Valor', value: 'R$ 380.000,00' }
     ],
     imageUrl: 'https://dynamic.tiggomark.com.br/images/ouro.jpg',
     value: 380000,
@@ -32,6 +32,7 @@ const mockOpportunities: Opportunity[] = [
     advertiserName: 'John Doe',
     advertiserAvatar: 'https://placehold.co/100x100/34D399/FFFFFF/png?text=JD',
     advertiserReputation: 'Ouro',
+    advertiserRating: 4.8,
   },
   {
     id: 'cobertura-rio',
@@ -40,8 +41,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Imóvel exclusivo em área nobre, 4 suítes, piscina privativa e 5 vagas de garagem. Totalmente mobiliada e decorada por arquiteto renomado.',
     icon: HomeIcon,
     details: [
-      { label: 'Valor', value: 'R$ 8.500.000,00' },
-      { label: 'Local', value: 'Rio de Janeiro, RJ' }
+      { label: 'Valor', value: 'R$ 8.500.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/3b82f6/ffffff.png?text=Im%C3%B3vel',
     value: 8500000,
@@ -49,6 +49,7 @@ const mockOpportunities: Opportunity[] = [
     advertiserName: 'Jane Smith',
     advertiserAvatar: 'https://placehold.co/100x100/F87171/FFFFFF/png?text=JS',
     advertiserReputation: 'Prata',
+    advertiserRating: 4.6,
   },
   {
     id: 'fintech-ia-seed',
@@ -57,8 +58,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Buscamos R$ 500k por 10% de equity para expandir nossa plataforma de análise de risco de crédito baseada em Inteligência Artificial. MVP validado e primeiros clientes pagantes.',
     icon: Rocket,
     details: [
-      { label: 'Investimento', value: 'R$ 500.000,00' },
-      { label: 'Setor', value: 'Tecnologia' }
+      { label: 'Investimento', value: 'R$ 500.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/10b981/ffffff.png?text=Startup',
     value: 500000,
@@ -66,6 +66,7 @@ const mockOpportunities: Opportunity[] = [
     advertiserName: 'Carlos Santana',
     advertiserAvatar: 'https://placehold.co/100x100/FBBF24/FFFFFF/png?text=CS',
     advertiserReputation: 'Diamante',
+    advertiserRating: 4.9,
   },
   {
     id: 'jantar-clevel',
@@ -74,8 +75,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Acesso a um jantar privado com 5 executivos C-level do setor financeiro para discussão de tendências e parcerias. Apenas 3 vagas disponíveis.',
     icon: CalendarCheck,
     details: [
-      { label: 'Valor por Assento', value: 'R$ 25.000,00' },
-      { label: 'Data', value: '25/10/2024' }
+      { label: 'Valor por Assento', value: 'R$ 25.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/8b5cf6/ffffff.png?text=Evento',
     value: 25000,
@@ -88,8 +88,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Modelo Patek Philippe Ref. 2499, um dos relógios mais cobiçados do mundo. Em perfeito estado de conservação, com documentação completa.',
     icon: Gavel,
     details: [
-      { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
-      { label: 'Status', value: 'Aberto' }
+      { label: 'Lance Inicial', value: 'R$ 1.200.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/475569/ffffff.png?text=Leil%C3%A3o',
     value: 1200000,
@@ -102,8 +101,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Oportunidade única de adquirir uma das obras mais icônicas da arte brasileira. Documentação e proveniência impecáveis.',
     icon: Palette,
     details: [
-      { label: 'Valor', value: 'Sob Consulta' },
-      { label: 'Tipo', value: 'Venda Direta' }
+      { label: 'Valor', value: 'Sob Consulta' }
     ],
     imageUrl: 'https://placehold.co/800x600/ec4899/ffffff.png?text=Arte',
     value: 999999999, // High value for sorting
@@ -111,6 +109,7 @@ const mockOpportunities: Opportunity[] = [
     advertiserName: 'Galeria de Arte Principal',
     advertiserAvatar: 'https://placehold.co/100x100/F472B6/FFFFFF/png?text=GA',
     advertiserReputation: 'Ouro',
+    advertiserRating: 4.7,
   },
   {
     id: 'lote-esmeraldas-colombia',
@@ -119,8 +118,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Conjunto de 5 esmeraldas colombianas com certificação GIA, totalizando 12 quilates. Pedras de alta qualidade, ideais para joalheria de luxo ou investimento.',
     icon: Gem,
     details: [
-      { label: 'Valor', value: 'R$ 250.000,00' },
-      { label: 'Origem', value: 'Colômbia' }
+      { label: 'Valor', value: 'R$ 250.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/22c55e/ffffff.png?text=Esmeraldas',
     value: 250000,
@@ -133,8 +131,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Adquira 5% de uma holding com fazendas produtivas e tecnologia de ponta. Operação lucrativa e consolidada no mercado.',
     icon: Factory,
     details: [
-      { label: 'Investimento', value: 'R$ 12.000.000,00' },
-      { label: 'EBITDA (12M)', value: 'R$ 28.000.000,00' }
+      { label: 'Investimento', value: 'R$ 12.000.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/84cc16/ffffff.png?text=Agro',
     value: 12000000,
@@ -147,8 +144,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Lote com 8 veículos sedan (Mercedes e BMW) com baixa quilometragem, ano 2022/23. Ideal para empresas de locação ou transporte executivo.',
     icon: Gavel,
     details: [
-      { label: 'Valor do Lote', value: 'R$ 1.800.000,00' },
-      { label: 'Local', value: 'Belo Horizonte, MG' }
+      { label: 'Valor do Lote', value: 'R$ 1.800.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/64748b/ffffff.png?text=Frota',
     value: 1800000,
@@ -264,13 +260,6 @@ function OpportunityList() {
   );
 }
 
-const reputationColors = {
-  Bronze: "bg-orange-200 text-orange-800 border-orange-300",
-  Prata: "bg-slate-200 text-slate-800 border-slate-300",
-  Ouro: "bg-amber-200 text-amber-800 border-amber-300",
-  Diamante: "bg-sky-200 text-sky-800 border-sky-300",
-};
-
 function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
     const router = useRouter();
     const opportunity = mockOpportunities.find(opp => opp.id === opportunityId);
@@ -286,7 +275,7 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
         )
     }
 
-    const { type, title, description, icon: Icon, details, imageUrl, advertiserName, advertiserAvatar, advertiserReputation } = opportunity;
+    const { type, title, description, icon: Icon, details, imageUrl, advertiserName, advertiserAvatar, advertiserReputation, advertiserRating } = opportunity;
 
     return (
         <div className="container mx-auto max-w-3xl py-8 px-4">
@@ -345,10 +334,19 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                           <div className="flex-1">
                               <p className="font-bold">{advertiserName}</p>
                               {advertiserReputation && (
-                                <Badge className={cn("mt-1", reputationColors[advertiserReputation])}>
-                                    <Gem className="mr-1 h-3 w-3" />
-                                    Reputação {advertiserReputation}
-                                </Badge>
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <div className="flex items-center gap-1.5 text-amber-500 font-semibold cursor-default mt-1">
+                                            <Star className="h-5 w-5 fill-amber-500"/>
+                                            <span>{advertiserRating || 'N/A'}</span>
+                                        </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>Reputação {advertiserReputation}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
                               )}
                           </div>
                           <Button variant="outline">Ver Perfil</Button>

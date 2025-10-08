@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -81,7 +82,7 @@ function SuggestionCard({ member }: { member: SuggestedMember }) {
         layout
         initial={{ opacity: 0, y: 20, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -20 }}
+        exit={{ opacity: 0, y: -20, scale: 0.95 }}
         transition={{ duration: 0.5, type: 'spring' }}
     >
         <Card className="bg-card/50 overflow-hidden">
@@ -123,7 +124,7 @@ export default function TeamBuilderPage() {
     const handleBuildTeam = async () => {
         if (!projectDescription.trim()) return;
         setIsLoading(true);
-        setSuggestions([]);
+        setSuggestions([]); // Limpa sugestões antigas
         const results = await simulateAiAnalysis(projectDescription);
         setSuggestions(results);
         setIsLoading(false);
@@ -160,30 +161,26 @@ export default function TeamBuilderPage() {
                 </CardContent>
             </Card>
 
-            <AnimatePresence>
-                {isLoading && (
-                    <motion.div key="loader" className="text-center py-12">
-                         <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/>
-                         <p className="mt-2 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
-                    </motion.div>
-                )}
-                {!isLoading && suggestions.length > 0 && (
-                    <motion.div
-                        key="results"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        <Separator className="my-8" />
-                        <h2 className="text-2xl font-bold text-center mb-6">Equipe Sugerida</h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {isLoading && (
+                <div className="text-center py-12">
+                     <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/>
+                     <p className="mt-2 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
+                </div>
+            )}
+            
+            {!isLoading && suggestions.length > 0 && (
+                <div>
+                    <Separator className="my-8" />
+                    <h2 className="text-2xl font-bold text-center mb-6">Equipe Sugerida</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <AnimatePresence>
                             {suggestions.map(member => (
                                 <SuggestionCard key={member.id} member={member} />
                             ))}
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                        </AnimatePresence>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

@@ -324,7 +324,7 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                 {advertiserName && (
                   <Card>
                       <CardHeader>
-                          <CardTitle>Anunciante</CardTitle>
+                          <CardTitle>Originador da Oportunidade</CardTitle>
                       </CardHeader>
                       <CardContent className="flex items-center gap-4">
                           <Avatar className="h-14 w-14 border">
@@ -333,13 +333,13 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                           </Avatar>
                           <div className="flex-1">
                               <p className="font-bold">{advertiserName}</p>
-                              {advertiserReputation && (
+                              {advertiserRating && (
                                 <TooltipProvider>
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                         <div className="flex items-center gap-1.5 text-amber-500 font-semibold cursor-default mt-1">
                                             <Star className="h-5 w-5 fill-amber-500"/>
-                                            <span>{advertiserRating || 'N/A'}</span>
+                                            <span>{advertiserRating}</span>
                                         </div>
                                     </TooltipTrigger>
                                     <TooltipContent>

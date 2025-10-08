@@ -168,12 +168,12 @@ function TimeLeft({ endsAt }: { endsAt: Timestamp }) {
     const timeUnit = (value: number, label: string) => (
         <div className="flex flex-col items-center">
             <span className="text-3xl md:text-4xl font-bold">{String(value).padStart(2, '0')}</span>
-            <span className="text-xs text-destructive/80">{label}</span>
+            <span className="text-xs text-destructive">{label}</span>
         </div>
     );
 
     return (
-        <Card className="border-destructive/30 bg-destructive/5">
+        <Card className="border-destructive/30 bg-destructive/10">
             <CardHeader className="p-4">
                 <CardTitle className="text-base font-semibold text-destructive flex items-center gap-2">
                     <Timer className="h-5 w-5" />
@@ -389,5 +389,3 @@ export function AuctionDetailClient() {
         </div>
     );
 }
-
-    

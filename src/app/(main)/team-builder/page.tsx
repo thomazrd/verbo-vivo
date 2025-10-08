@@ -161,26 +161,36 @@ export default function TeamBuilderPage() {
                 </CardContent>
             </Card>
 
-            {isLoading && (
-                <div className="text-center py-12">
-                     <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/>
-                     <p className="mt-2 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
+            <AnimatePresence mode="wait">
+                <div className="mt-8">
+                    {isLoading ? (
+                        <motion.div
+                            key="loader"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="text-center py-12"
+                        >
+                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+                            <p className="mt-2 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
+                        </motion.div>
+                    ) : suggestions.length > 0 ? (
+                        <motion.div
+                            key="results"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                        >
+                            <Separator className="my-8" />
+                            <h2 className="text-2xl font-bold text-center mb-6">Equipe Sugerida</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {suggestions.map(member => (
+                                    <SuggestionCard key={member.id} member={member} />
+                                ))}
+                            </div>
+                        </motion.div>
+                    ) : null}
                 </div>
-            )}
-            
-            {!isLoading && suggestions.length > 0 && (
-                <div>
-                    <Separator className="my-8" />
-                    <h2 className="text-2xl font-bold text-center mb-6">Equipe Sugerida</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <AnimatePresence>
-                            {suggestions.map(member => (
-                                <SuggestionCard key={member.id} member={member} />
-                            ))}
-                        </AnimatePresence>
-                    </div>
-                </div>
-            )}
+            </AnimatePresence>
         </div>
     );
 }

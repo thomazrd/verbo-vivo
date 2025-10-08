@@ -49,7 +49,9 @@ const mockActiveOpportunities: Opportunity[] = [
     details: [
       { label: 'Investimento', value: 'R$ 500.000,00' },
       { label: 'Setor', value: 'Tecnologia' }
-    ]
+    ],
+    value: 500000,
+    createdAt: new Date(),
   },
    {
     id: 'leilao-relogio-raro',
@@ -60,7 +62,9 @@ const mockActiveOpportunities: Opportunity[] = [
     details: [
       { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
       { label: 'Status', value: 'Aberto' }
-    ]
+    ],
+    value: 1200000,
+    createdAt: new Date(),
   },
 ];
 
@@ -160,6 +164,17 @@ export function UserProfileClient({ userId }: { userId: string }) {
                     </CardContent>
                 </Card>
 
+                <Card className="bg-primary/5 border-primary/20">
+                    <CardHeader>
+                        <CardTitle>Seu Ativo Mais Valioso: A Confiança</CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-muted-foreground space-y-2">
+                        <p>Em negociações de alto valor, a confiança não é um diferencial, é o fundamento. Seu perfil na NexusKey é projetado para construir e demonstrar essa confiança de forma tangível.</p>
+                        <p><strong className="text-foreground">Prova Social Concreta:</strong> Cada negociação concluída e recomendação recebida transforma sua reputação de algo subjetivo para uma métrica clara e verificável.</p>
+                        <p><strong className="text-foreground">Transparência Estratégica:</strong> O perfil centraliza sua atividade, mostrando não apenas quem você é, mas o que você faz na prática. Ele conta a sua história de sucesso na rede.</p>
+                    </CardContent>
+                </Card>
+
                 {/* --- Stats Grid --- */}
                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {stats.map(stat => <StatCard key={stat.title} {...stat} />)}
@@ -188,7 +203,7 @@ export function UserProfileClient({ userId }: { userId: string }) {
                     <h3 className="text-2xl font-bold tracking-tight mb-4">Atividade na Rede</h3>
                      <div className="space-y-4">
                         {mockActiveOpportunities.map(opp => (
-                            <OpportunityCard key={opp.id} opportunity={opp} />
+                            <OpportunityCard key={opp.id} opportunity={{...opp, value: opp.value || 0, createdAt: new Date()}} />
                         ))}
                     </div>
                 </div>

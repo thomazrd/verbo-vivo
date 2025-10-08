@@ -1,3 +1,4 @@
+
 "use client";
 
 import { UserProfileClient } from "@/components/profile/UserProfileClient";

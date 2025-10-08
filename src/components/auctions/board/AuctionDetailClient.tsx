@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -36,9 +37,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Ouro puro (999.9) com certificado de autenticidade. Ideal para diversificação de portfólio e proteção contra inflação.',
     icon: Gem,
     details: [
-      { label: 'Valor', value: 'R$ 380.000,00' },
-      { label: 'Local', value: 'São Paulo, SP' }
-    ]
+      { label: 'Valor', value: 'R$ 380.000,00' }
+    ],
+    value: 380000,
+    createdAt: new Date(),
   },
   {
     id: 'cobertura-rio',
@@ -47,9 +49,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Imóvel exclusivo em área nobre, 4 suítes, piscina privativa e 5 vagas de garagem. Totalmente mobiliada e decorada por arquiteto renomado.',
     icon: HomeIcon,
     details: [
-      { label: 'Valor', value: 'R$ 8.500.000,00' },
-      { label: 'Local', value: 'Rio de Janeiro, RJ' }
-    ]
+      { label: 'Valor', value: 'R$ 8.500.000,00' }
+    ],
+    value: 8500000,
+    createdAt: new Date(),
   },
   {
     id: 'fintech-ia-seed',
@@ -58,9 +61,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Buscamos R$ 500k por 10% de equity para expandir nossa plataforma de análise de risco de crédito baseada em Inteligência Artificial. MVP validado e primeiros clientes pagantes.',
     icon: Rocket,
     details: [
-      { label: 'Investimento', value: 'R$ 500.000,00' },
-      { label: 'Setor', value: 'Tecnologia' }
-    ]
+      { label: 'Investimento', value: 'R$ 500.000,00' }
+    ],
+    value: 500000,
+    createdAt: new Date(),
   },
     {
     id: 'jantar-clevel',
@@ -69,9 +73,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Acesso a um jantar privado com 5 executivos C-level do setor financeiro para discussão de tendências e parcerias. Apenas 3 vagas disponíveis.',
     icon: CalendarCheck,
     details: [
-      { label: 'Valor por Assento', value: 'R$ 25.000,00' },
-      { label: 'Data', value: '25/10/2024' }
-    ]
+      { label: 'Valor por Assento', value: 'R$ 25.000,00' }
+    ],
+    value: 25000,
+    createdAt: new Date(),
   },
   {
     id: 'leilao-relogio-raro',
@@ -80,9 +85,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Modelo Patek Philippe Ref. 2499, um dos relógios mais cobiçados do mundo. Em perfeito estado de conservação, com documentação completa.',
     icon: Gavel,
     details: [
-      { label: 'Lance Inicial', value: 'R$ 1.200.000,00' },
-      { label: 'Status', value: 'Aberto' }
+      { label: 'Lance Inicial', value: 'R$ 1.200.000,00' }
     ],
+    value: 1200000,
+    createdAt: new Date(),
     // @ts-ignore - Adicionando imageUrl para o mock
     imageUrl: 'https://placehold.co/800x600/334155/FFFFFF.png?text=Rel%C3%B3gio+Vintage'
   },
@@ -93,9 +99,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Oportunidade única de adquirir uma das obras mais icônicas da arte brasileira. Documentação e proveniência impecáveis.',
     icon: Palette,
     details: [
-      { label: 'Valor', value: 'Sob Consulta' },
-      { label: 'Tipo', value: 'Venda Direta' }
-    ]
+      { label: 'Valor', value: 'Sob Consulta' }
+    ],
+    value: 999999999,
+    createdAt: new Date(),
   },
   {
     id: 'holding-agro',
@@ -104,9 +111,10 @@ const mockOpportunities: Opportunity[] = [
     description: 'Adquira 5% de uma holding com fazendas produtivas e tecnologia de ponta. Operação lucrativa e consolidada no mercado.',
     icon: Factory,
     details: [
-      { label: 'Investimento', value: 'R$ 12.000.000,00' },
-      { label: 'EBITDA (12M)', value: 'R$ 28.000.000,00' }
-    ]
+      { label: 'Investimento', value: 'R$ 12.000.000,00' }
+    ],
+    value: 12000000,
+    createdAt: new Date(),
   },
 ];
 
@@ -119,20 +127,15 @@ function getYoutubeVideoId(url: string): string | null {
 
 function AuctionSkeleton() {
     return (
-        <div className="p-4 sm:p-6 space-y-6 animate-pulse">
-            <div className="flex items-center gap-4">
+        <div className="container mx-auto max-w-4xl py-8 px-4 animate-pulse">
+            <div className="flex items-center gap-4 mb-8">
                 <Skeleton className="h-9 w-9"/>
                 <Skeleton className="h-8 w-48" />
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                    <Skeleton className="h-72 w-full" />
-                    <Skeleton className="h-48 w-full" />
-                </div>
-                <div className="space-y-4">
-                    <Skeleton className="h-32 w-full" />
-                    <Skeleton className="h-48 w-full" />
-                </div>
+            <div className="space-y-6">
+                <Skeleton className="h-72 w-full" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-48 w-full" />
             </div>
         </div>
     )
@@ -164,27 +167,27 @@ function TimeLeft({ endsAt }: { endsAt: Timestamp }) {
 
     const timeUnit = (value: number, label: string) => (
         <div className="flex flex-col items-center">
-            <span className="text-2xl md:text-3xl font-bold">{String(value).padStart(2, '0')}</span>
-            <span className="text-xs text-muted-foreground">{label}</span>
+            <span className="text-3xl md:text-4xl font-bold">{String(value).padStart(2, '0')}</span>
+            <span className="text-xs text-destructive/80">{label}</span>
         </div>
     );
 
     return (
         <Card className="border-destructive/30 bg-destructive/5">
-            <CardHeader className="p-3">
-                <CardTitle className="text-sm font-semibold text-destructive flex items-center gap-2">
-                    <Timer className="h-4 w-4" />
-                    Tempo Restante
+            <CardHeader className="p-4">
+                <CardTitle className="text-base font-semibold text-destructive flex items-center gap-2">
+                    <Timer className="h-5 w-5" />
+                    Tempo Restante para o Fim do Leilão
                 </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 pt-0">
+            <CardContent className="p-4 pt-0">
                 <div className="flex justify-around items-baseline font-mono text-destructive">
                     {timeUnit(timeLeft.days, 'dias')}
-                    <span className="text-2xl font-bold">:</span>
+                    <span className="text-3xl font-bold">:</span>
                     {timeUnit(timeLeft.hours, 'horas')}
-                    <span className="text-2xl font-bold">:</span>
+                    <span className="text-3xl font-bold">:</span>
                     {timeUnit(timeLeft.minutes, 'min')}
-                    <span className="text-2xl font-bold">:</span>
+                    <span className="text-3xl font-bold">:</span>
                     {timeUnit(timeLeft.seconds, 'seg')}
                 </div>
             </CardContent>
@@ -285,104 +288,106 @@ export function AuctionDetailClient() {
     const currentBidValue = (auction as any).currentBid || 0;
 
     return (
-        <div className="p-4 sm:p-6 space-y-6">
-            <header className="flex items-center gap-4">
+        <div className="container mx-auto max-w-4xl py-8 px-4">
+            <header className="flex items-center gap-4 mb-6">
                 <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={() => router.push('/auctions/dashboard')}>
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div>
-                    <h1 className="text-2xl font-bold truncate">{auction.title}</h1>
+                    <h1 className="text-3xl font-bold truncate">{auction.title}</h1>
                 </div>
             </header>
 
-            <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                     {(auction as any).imageUrl && (
-                        <div className="aspect-video w-full relative overflow-hidden rounded-lg shadow-md">
-                            <Image src={(auction as any).imageUrl} alt={auction.title} fill className="object-cover" data-ai-hint="auction item"/>
+            <div className="space-y-8">
+                 {(auction as any).imageUrl && (
+                    <div className="aspect-video w-full relative overflow-hidden rounded-lg shadow-lg">
+                        <Image src={(auction as any).imageUrl} alt={auction.title} fill className="object-cover" data-ai-hint="auction item"/>
+                    </div>
+                 )}
+
+                {(auction as any).endsAt && <TimeLeft endsAt={(auction as any).endsAt} />}
+
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Área de Lances</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                             <p className="text-sm text-muted-foreground">Lance Atual</p>
+                             <p className="text-4xl font-bold">{formatCurrency(currentBidValue)}</p>
                         </div>
-                     )}
-                     {videoId && (
-                        <Card>
-                            <CardHeader><CardTitle className="flex items-center gap-2"><Video className="h-5 w-5"/> Vídeo do Item</CardTitle></CardHeader>
-                            <CardContent>
-                               <CustomYoutubePlayer videoId={videoId} />
-                            </CardContent>
-                        </Card>
-                     )}
-                     {auction.description && (
-                        <Card>
-                             <CardHeader><CardTitle>Descrição</CardTitle></CardHeader>
-                             <CardContent><p className="whitespace-pre-wrap text-sm text-muted-foreground">{auction.description}</p></CardContent>
-                        </Card>
-                     )}
-                </div>
-                <div className="space-y-4">
-                    {(auction as any).endsAt && <TimeLeft endsAt={(auction as any).endsAt} />}
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+                                <FormField
+                                    control={form.control}
+                                    name="amount"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Seu Lance</FormLabel>
+                                            <FormControl>
+                                                <Input 
+                                                    type="number" 
+                                                    step="any"
+                                                    placeholder={`> ${formatCurrency(currentBidValue)}`}
+                                                    {...field}
+                                                    className="h-12 text-lg"
+                                                />
+                                            </FormControl>
+                                            <FormMessage/>
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                                    {isSubmitting ? <Loader2 className="animate-spin mr-2"/> : <Gavel className="mr-2 h-5 w-5"/>}
+                                    Dar Lance
+                                </Button>
+                            </form>
+                        </Form>
+                    </CardContent>
+                </Card>
+
+                 {videoId && (
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Lances</CardTitle>
-                            <CardDescription>Lance atual</CardDescription>
-                        </CardHeader>
+                        <CardHeader><CardTitle className="flex items-center gap-2"><Video className="h-5 w-5"/> Vídeo do Item</CardTitle></CardHeader>
                         <CardContent>
-                            <p className="text-4xl font-bold">{formatCurrency(currentBidValue)}</p>
+                           <CustomYoutubePlayer videoId={videoId} />
                         </CardContent>
                     </Card>
+                 )}
+                 {auction.description && (
                     <Card>
-                        <CardHeader><CardTitle>Dar um Lance</CardTitle></CardHeader>
-                        <CardContent>
-                             <Form {...form}>
-                                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-                                    <FormField
-                                        control={form.control}
-                                        name="amount"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <Input 
-                                                        type="number" 
-                                                        step="any"
-                                                        placeholder={`> ${formatCurrency(currentBidValue)}`}
-                                                        {...field}
-                                                        className="h-12 text-lg"
-                                                    />
-                                                </FormControl>
-                                                <FormMessage/>
-                                            </FormItem>
-                                        )}
-                                    />
-                                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-                                        {isSubmitting ? <Loader2 className="animate-spin mr-2"/> : <Gavel className="mr-2 h-5 w-5"/>}
-                                        Dar Lance
-                                    </Button>
-                                </form>
-                            </Form>
-                        </CardContent>
+                         <CardHeader><CardTitle>Descrição</CardTitle></CardHeader>
+                         <CardContent><p className="whitespace-pre-wrap text-sm text-muted-foreground">{auction.description}</p></CardContent>
                     </Card>
-                     <Card>
-                        <CardHeader><CardTitle>Histórico de Lances</CardTitle></CardHeader>
-                        <CardContent>
-                           {bids.length > 0 ? (
-                                <ul className="space-y-3 max-h-60 overflow-y-auto">
-                                    {bids.map(bid => (
-                                        <li key={bid.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
-                                            <div className="flex items-center gap-2">
-                                                <Avatar className="h-8 w-8 border">
-                                                    <AvatarFallback>{bid.bidderName?.[0]}</AvatarFallback>
-                                                </Avatar>
-                                                <span className="text-sm font-semibold">{bid.bidderName}</span>
+                 )}
+                  <Card>
+                    <CardHeader><CardTitle>Histórico de Lances</CardTitle></CardHeader>
+                    <CardContent>
+                       {bids.length > 0 ? (
+                            <ul className="space-y-3 max-h-80 overflow-y-auto">
+                                {bids.map(bid => (
+                                    <li key={bid.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-9 w-9 border">
+                                                <AvatarFallback>{bid.bidderName?.[0]}</AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                               <span className="text-sm font-semibold">{bid.bidderName}</span>
+                                               <p className="text-xs text-muted-foreground">{formatDistanceToNowStrict(bid.createdAt.toDate(), { locale: ptBR, addSuffix: true })}</p>
                                             </div>
-                                            <span className="font-bold text-sm">{formatCurrency(bid.amount)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                           ) : (
-                                <p className="text-center text-sm text-muted-foreground py-4">Seja o primeiro a dar um lance!</p>
-                           )}
-                        </CardContent>
-                    </Card>
-                </div>
+                                        </div>
+                                        <span className="font-bold text-sm">{formatCurrency(bid.amount)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                       ) : (
+                            <p className="text-center text-sm text-muted-foreground py-4">Seja o primeiro a dar um lance!</p>
+                       )}
+                    </CardContent>
+                </Card>
             </div>
         </div>
     );
 }
+
+    

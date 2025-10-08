@@ -9,6 +9,7 @@ import { Loader2, Wand2, User, Mail, Plus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Label } from '@/components/ui/label';
 
 // --- Mock Data e Simulação de IA ---
 type SuggestedMember = {

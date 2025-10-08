@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -41,9 +42,10 @@ const simulateAiAnalysis = (description: string): Promise<SuggestedMember[]> => 
                 let matchCount = 0;
                 let justification = '';
 
-                if (member.keywords.some(kw => descriptionLower.includes(kw))) {
+                const matchedKeyword = member.keywords.find(kw => descriptionLower.includes(kw));
+                if (matchedKeyword) {
                      matchCount++;
-                     justification = `Possui experiência chave em "${member.keywords.find(kw => descriptionLower.includes(kw))}".`;
+                     justification = `Possui experiência chave em "${matchedKeyword}".`;
                 }
 
                 if (descriptionLower.includes('investimento') && member.title.toLowerCase().includes('investor')) {

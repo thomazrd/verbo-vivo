@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -6,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Wand2, User, Mail, Plus } from 'lucide-react';
+import { Loader2, Wand2, User, Mail, Plus, Handshake, Star, ThumbsUp } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -162,8 +161,15 @@ export default function TeamBuilderPage() {
             </Card>
 
             <AnimatePresence>
-                {suggestions.length > 0 && (
+                {isLoading && (
+                    <motion.div key="loader" className="text-center py-12">
+                         <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/>
+                         <p className="mt-2 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
+                    </motion.div>
+                )}
+                {!isLoading && suggestions.length > 0 && (
                     <motion.div
+                        key="results"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}

@@ -37,6 +37,7 @@ export const mainNavItems = (t: TFunction) => [
   { href: "/wallet", label: "Carteira", icon: Wallet },
   { href: "/events", label: "Eventos", icon: CalendarPlus },
   { href: "/auctions/dashboard", label: "Leilões", icon: Gavel },
+  { href: "/team-builder", label: "Montador de Equipes", icon: Users },
   { href: "/network-graph", label: 'Pesquisa de Rede', icon: Network },
   { href: "/community", label: t('nav_community'), icon: Users },
   { href: "/pitches", label: 'Pitches', icon: Presentation },

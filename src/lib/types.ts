@@ -14,6 +14,9 @@ export interface Opportunity {
   imageUrl?: string;
   value: number; // For sorting and filtering
   createdAt: Date;
+  advertiserName?: string;
+  advertiserAvatar?: string;
+  advertiserReputation?: 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
 }
 
 export interface BibleVerse {

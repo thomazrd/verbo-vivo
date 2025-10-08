@@ -7,11 +7,13 @@ import { OpportunityCard, type Opportunity } from "@/components/opportunities/Op
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Gem, Home as HomeIcon, Rocket, Gavel, Search, Filter, CalendarCheck, Palette, Factory, ArrowLeft, Loader2, Info } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { FilterModal, type Filters } from '@/components/opportunities/FilterModal';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
 
 const mockOpportunities: Opportunity[] = [
   {
@@ -27,6 +29,9 @@ const mockOpportunities: Opportunity[] = [
     imageUrl: 'https://dynamic.tiggomark.com.br/images/ouro.jpg',
     value: 380000,
     createdAt: new Date('2024-07-28T10:00:00Z'),
+    advertiserName: 'John Doe',
+    advertiserAvatar: 'https://placehold.co/100x100/34D399/FFFFFF/png?text=JD',
+    advertiserReputation: 'Ouro',
   },
   {
     id: 'cobertura-rio',
@@ -41,6 +46,9 @@ const mockOpportunities: Opportunity[] = [
     imageUrl: 'https://placehold.co/800x600/3b82f6/ffffff.png?text=Im%C3%B3vel',
     value: 8500000,
     createdAt: new Date('2024-07-27T15:30:00Z'),
+    advertiserName: 'Jane Smith',
+    advertiserAvatar: 'https://placehold.co/100x100/F87171/FFFFFF/png?text=JS',
+    advertiserReputation: 'Prata',
   },
   {
     id: 'fintech-ia-seed',
@@ -55,6 +63,9 @@ const mockOpportunities: Opportunity[] = [
     imageUrl: 'https://placehold.co/800x600/10b981/ffffff.png?text=Startup',
     value: 500000,
     createdAt: new Date('2024-07-29T09:00:00Z'),
+    advertiserName: 'Carlos Santana',
+    advertiserAvatar: 'https://placehold.co/100x100/FBBF24/FFFFFF/png?text=CS',
+    advertiserReputation: 'Diamante',
   },
   {
     id: 'jantar-clevel',
@@ -97,6 +108,9 @@ const mockOpportunities: Opportunity[] = [
     imageUrl: 'https://placehold.co/800x600/ec4899/ffffff.png?text=Arte',
     value: 999999999, // High value for sorting
     createdAt: new Date('2024-07-15T11:00:00Z'),
+    advertiserName: 'Galeria de Arte Principal',
+    advertiserAvatar: 'https://placehold.co/100x100/F472B6/FFFFFF/png?text=GA',
+    advertiserReputation: 'Ouro',
   },
   {
     id: 'lote-esmeraldas-colombia',
@@ -250,6 +264,13 @@ function OpportunityList() {
   );
 }
 
+const reputationColors = {
+  Bronze: "bg-orange-200 text-orange-800 border-orange-300",
+  Prata: "bg-slate-200 text-slate-800 border-slate-300",
+  Ouro: "bg-amber-200 text-amber-800 border-amber-300",
+  Diamante: "bg-sky-200 text-sky-800 border-sky-300",
+};
+
 function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
     const router = useRouter();
     const opportunity = mockOpportunities.find(opp => opp.id === opportunityId);
@@ -265,7 +286,7 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
         )
     }
 
-    const { type, title, description, icon: Icon, details, imageUrl } = opportunity;
+    const { type, title, description, icon: Icon, details, imageUrl, advertiserName, advertiserAvatar, advertiserReputation } = opportunity;
 
     return (
         <div className="container mx-auto max-w-3xl py-8 px-4">
@@ -273,42 +294,78 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Voltar para Oportunidades
             </Button>
-            <Card>
-                {imageUrl && (
-                    <div className="aspect-video w-full relative overflow-hidden rounded-t-lg">
-                        <Image
-                            src={imageUrl}
-                            alt={title}
-                            fill
-                            className="object-cover"
-                            data-ai-hint="opportunity image"
-                        />
-                    </div>
-                )}
-                <CardHeader>
-                    <div className="flex justify-between items-start gap-4">
-                         <div>
-                            <Badge variant="secondary">{type}</Badge>
-                            <CardTitle className="text-3xl mt-2">{title}</CardTitle>
+            <div className="space-y-6">
+                <Card>
+                    {imageUrl && (
+                        <div className="aspect-video w-full relative overflow-hidden rounded-t-lg">
+                            <Image
+                                src={imageUrl}
+                                alt={title}
+                                fill
+                                className="object-cover"
+                                data-ai-hint="opportunity image"
+                            />
                         </div>
-                        <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-primary/10 shrink-0">
-                            <Icon className="h-8 w-8 text-primary" />
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <p className="text-lg text-muted-foreground">{description}</p>
-                     <div className="pt-4 border-t space-y-3">
-                        <h3 className="font-semibold">Detalhes</h3>
-                         {details.map((detail, index) => (
-                            <div key={index} className="flex justify-between items-baseline text-sm">
-                                <span className="text-muted-foreground">{detail.label}:</span>
-                                <span className="font-semibold text-right">{detail.value}</span>
+                    )}
+                    <CardHeader>
+                        <div className="flex justify-between items-start gap-4">
+                             <div>
+                                <Badge variant="secondary">{type}</Badge>
+                                <CardTitle className="text-3xl mt-2">{title}</CardTitle>
                             </div>
-                        ))}
-                    </div>
-                </CardContent>
-            </Card>
+                            <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-primary/10 shrink-0">
+                                <Icon className="h-8 w-8 text-primary" />
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <p className="text-lg text-muted-foreground">{description}</p>
+                         <div className="pt-4 border-t space-y-3">
+                            <h3 className="font-semibold">Detalhes</h3>
+                             {details.map((detail, index) => (
+                                <div key={index} className="flex justify-between items-baseline text-sm">
+                                    <span className="text-muted-foreground">{detail.label}:</span>
+                                    <span className="font-semibold text-right">{detail.value}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {advertiserName && (
+                  <Card>
+                      <CardHeader>
+                          <CardTitle>Anunciante</CardTitle>
+                      </CardHeader>
+                      <CardContent className="flex items-center gap-4">
+                          <Avatar className="h-14 w-14 border">
+                              <AvatarImage src={advertiserAvatar} alt={advertiserName} />
+                              <AvatarFallback>{advertiserName.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                              <p className="font-bold">{advertiserName}</p>
+                              {advertiserReputation && (
+                                <Badge className={cn("mt-1", reputationColors[advertiserReputation])}>
+                                    <Gem className="mr-1 h-3 w-3" />
+                                    Reputação {advertiserReputation}
+                                </Badge>
+                              )}
+                          </div>
+                          <Button variant="outline">Ver Perfil</Button>
+                      </CardContent>
+                  </Card>
+                )}
+
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Próximos Passos</CardTitle>
+                        <CardDescription>Interessado nesta oportunidade? Inicie uma conversa segura.</CardDescription>
+                    </CardHeader>
+                    <CardFooter>
+                        <Button className="w-full sm:w-auto">Demonstrar Interesse</Button>
+                    </CardFooter>
+                 </Card>
+            </div>
         </div>
     )
 }

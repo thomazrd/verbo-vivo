@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Wand2, User, Mail, Plus, Handshake, Star, ThumbsUp } from 'lucide-react';
+import { Loader2, Wand2, User, Mail, Plus, Handshake, Star, ThumbsUp, ArrowLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -120,77 +120,102 @@ export default function TeamBuilderPage() {
     const [projectDescription, setProjectDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [suggestions, setSuggestions] = useState<SuggestedMember[]>([]);
+    const [view, setView] = useState<'input' | 'results'>('input');
 
     const handleBuildTeam = async () => {
         if (!projectDescription.trim()) return;
         setIsLoading(true);
-        setSuggestions([]); // Limpa sugestões antigas
+        setView('results'); // Muda a tela para a visualização de carregamento/resultados
         const results = await simulateAiAnalysis(projectDescription);
         setSuggestions(results);
         setIsLoading(false);
     };
 
+    const handleBack = () => {
+        setView('input');
+        setSuggestions([]);
+        setProjectDescription('');
+    };
+
     return (
         <div className="container mx-auto max-w-4xl py-8 px-4">
-            <div className="text-center mb-8">
-                <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
-                    <Wand2 className="h-8 w-8 text-primary" />
-                </div>
-                <h1 className="text-3xl font-bold tracking-tight">Montador de Equipes IA</h1>
-                <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
-                    Descreva seu projeto ou desafio, e nossa IA analisará sua rede para sugerir a equipe dos sonhos, identificando as pontes e os talentos ideais para o seu sucesso.
-                </p>
-            </div>
-
-            <Card className="mb-8">
-                <CardContent className="p-6 space-y-4">
-                     <div>
-                        <Label htmlFor="project-description" className="text-lg font-semibold">Descreva seu projeto</Label>
-                        <Textarea
-                            id="project-description"
-                            placeholder="Ex: Estou desenvolvendo uma startup de agrotech para monitorar safras com drones e preciso de um investidor anjo com experiência no setor e um desenvolvedor sênior para escalar a plataforma..."
-                            className="min-h-[150px] mt-2 text-base"
-                            value={projectDescription}
-                            onChange={(e) => setProjectDescription(e.target.value)}
-                        />
-                    </div>
-                     <Button size="lg" className="w-full" onClick={handleBuildTeam} disabled={isLoading}>
-                        {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Wand2 className="mr-2 h-5 w-5" />}
-                        {isLoading ? 'Analisando sua rede...' : 'Montar Equipe com IA'}
-                    </Button>
-                </CardContent>
-            </Card>
-
             <AnimatePresence mode="wait">
-                <div className="mt-8">
-                    {isLoading ? (
-                        <motion.div
-                            key="loader"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="text-center py-12"
-                        >
-                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
-                            <p className="mt-2 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
-                        </motion.div>
-                    ) : suggestions.length > 0 ? (
-                        <motion.div
-                            key="results"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                        >
-                            <Separator className="my-8" />
-                            <h2 className="text-2xl font-bold text-center mb-6">Equipe Sugerida</h2>
+                {view === 'input' && (
+                    <motion.div
+                        key="input"
+                        initial={{ opacity: 0, x: -50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 50 }}
+                        transition={{ duration: 0.3 }}
+                    >
+                        <div className="text-center mb-8">
+                            <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
+                                <Wand2 className="h-8 w-8 text-primary" />
+                            </div>
+                            <h1 className="text-3xl font-bold tracking-tight">Montador de Equipes IA</h1>
+                            <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
+                                Descreva seu projeto ou desafio, e nossa IA analisará sua rede para sugerir a equipe dos sonhos.
+                            </p>
+                        </div>
+                        <Card className="mb-8">
+                            <CardContent className="p-6 space-y-4">
+                                <div>
+                                    <Label htmlFor="project-description" className="text-lg font-semibold">Descreva seu projeto</Label>
+                                    <Textarea
+                                        id="project-description"
+                                        placeholder="Ex: Estou desenvolvendo uma startup de agrotech para monitorar safras com drones e preciso de um investidor anjo com experiência no setor e um desenvolvedor sênior para escalar a plataforma..."
+                                        className="min-h-[150px] mt-2 text-base"
+                                        value={projectDescription}
+                                        onChange={(e) => setProjectDescription(e.target.value)}
+                                    />
+                                </div>
+                                <Button size="lg" className="w-full" onClick={handleBuildTeam} disabled={!projectDescription.trim()}>
+                                    <Wand2 className="mr-2 h-5 w-5" />
+                                    Montar Equipe com IA
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                )}
+
+                {view === 'results' && (
+                    <motion.div
+                        key="results"
+                        initial={{ opacity: 0, x: 50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -50 }}
+                        transition={{ duration: 0.3 }}
+                    >
+                         <div className="flex items-center gap-4 mb-8">
+                            <Button variant="outline" size="icon" className="h-9 w-9" onClick={handleBack}>
+                                <ArrowLeft className="h-5 w-5" />
+                            </Button>
+                            <div>
+                                <h1 className="text-3xl font-bold tracking-tight">Equipe Sugerida</h1>
+                                <p className="text-muted-foreground">Estes são os perfis ideais encontrados em sua rede.</p>
+                            </div>
+                        </div>
+
+                        {isLoading ? (
+                            <div className="text-center py-24">
+                                <Loader2 className="h-12 w-12 animate-spin mx-auto text-primary" />
+                                <p className="mt-4 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
+                            </div>
+                        ) : suggestions.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {suggestions.map(member => (
                                     <SuggestionCard key={member.id} member={member} />
                                 ))}
                             </div>
-                        </motion.div>
-                    ) : null}
-                </div>
+                        ) : (
+                            <div className="text-center py-24">
+                                <p className="text-muted-foreground">Nenhuma sugestão encontrada para esta descrição.</p>
+                            </div>
+                        )}
+                    </motion.div>
+                )}
             </AnimatePresence>
         </div>
     );
 }
+

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -34,42 +33,14 @@ const mockNetwork = [
 const simulateAiAnalysis = (description: string): Promise<SuggestedMember[]> => {
     return new Promise(resolve => {
         setTimeout(() => {
-            const descriptionLower = description.toLowerCase();
-            const suggestions: SuggestedMember[] = [];
-            const addedIds = new Set<string>();
-
-            mockNetwork.forEach(member => {
-                let matchCount = 0;
-                let justification = '';
-
-                const matchedKeyword = member.keywords.find(kw => descriptionLower.includes(kw));
-                if (matchedKeyword) {
-                     matchCount++;
-                     justification = `Possui experiência chave em "${matchedKeyword}".`;
-                }
-
-                if (descriptionLower.includes('investimento') && member.title.toLowerCase().includes('investor')) {
-                    matchCount += 2;
-                    justification += ' Perfil ideal para captação de recursos.';
-                }
-                
-                if (descriptionLower.includes('tecnologia') && (member.title.toLowerCase().includes('desenvolvedor') || member.title.toLowerCase().includes('engenharia'))) {
-                    matchCount++;
-                    justification += ' Habilidades técnicas essenciais para o desenvolvimento do produto.';
-                }
-
-                if (matchCount > 0 && !addedIds.has(member.id)) {
-                    suggestions.push({
-                        ...member,
-                        justification: justification.trim(),
-                        skills: member.keywords,
-                    });
-                    addedIds.add(member.id);
-                }
-            });
-
-            suggestions.sort(() => Math.random() - 0.5); // Randomize for demo purposes
-            resolve(suggestions.slice(0, 4)); // Limit to 4 suggestions
+            // Retorna sempre um conjunto fixo de sugestões, ignorando a descrição.
+            const suggestions: SuggestedMember[] = [
+                { ...mockNetwork[0], justification: 'Experiência comprovada em investimentos anjo e capital semente.', skills: mockNetwork[0].keywords },
+                { ...mockNetwork[1], justification: 'Conexões valiosas no ecossistema de Venture Capital para escalar o negócio.', skills: mockNetwork[1].keywords },
+                { ...mockNetwork[5], justification: 'Habilidade técnica essencial para o desenvolvimento e escalabilidade da plataforma.', skills: mockNetwork[5].keywords },
+                { ...mockNetwork[4], justification: 'Especialista em estratégias de aquisição de clientes e branding.', skills: mockNetwork[4].keywords },
+            ];
+            resolve(suggestions);
         }, 2500);
     });
 };
@@ -124,8 +95,8 @@ export default function TeamBuilderPage() {
 
     const handleBuildTeam = async () => {
         if (!projectDescription.trim()) return;
+        setView('results');
         setIsLoading(true);
-        setView('results'); // Muda a tela para a visualização de carregamento/resultados
         const results = await simulateAiAnalysis(projectDescription);
         setSuggestions(results);
         setIsLoading(false);
@@ -196,7 +167,7 @@ export default function TeamBuilderPage() {
                             </div>
                         </div>
 
-                        {isLoading ? (
+                         {isLoading ? (
                             <div className="text-center py-24">
                                 <Loader2 className="h-12 w-12 animate-spin mx-auto text-primary" />
                                 <p className="mt-4 text-muted-foreground">Analisando sua rede para encontrar os melhores talentos...</p>
@@ -208,7 +179,7 @@ export default function TeamBuilderPage() {
                                 ))}
                             </div>
                         ) : (
-                            <div className="text-center py-24">
+                             <div className="text-center py-24">
                                 <p className="text-muted-foreground">Nenhuma sugestão encontrada para esta descrição.</p>
                             </div>
                         )}
@@ -218,4 +189,3 @@ export default function TeamBuilderPage() {
         </div>
     );
 }
-

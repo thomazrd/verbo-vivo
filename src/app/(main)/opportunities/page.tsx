@@ -82,6 +82,19 @@ const mockOpportunities: Opportunity[] = [
     createdAt: new Date('2024-07-20T18:00:00Z'),
   },
   {
+    id: 'repasse-lava-loucas',
+    type: 'Repasse',
+    title: 'Repasse de Lote com 5.000 Unidades de Lava-Louças (500ml)',
+    description: 'Lote de lava-louças Ypê (fragrância Maçã) recebido como parte de permuta. Preço especial para liquidação rápida. Ideal para varejistas.',
+    icon: Gavel,
+    details: [
+      { label: 'Valor do Lote', value: 'R$ 15.000,00' },
+    ],
+    imageUrl: 'https://placehold.co/800x600/f59e0b/ffffff.png?text=Lote',
+    value: 15000,
+    createdAt: new Date('2024-07-26T14:00:00Z'),
+  },
+  {
     id: 'leilao-relogio-raro',
     type: 'Leilão de Item Raro',
     title: 'Leilão de Relógio de Luxo Vintage',

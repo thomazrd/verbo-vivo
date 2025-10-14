@@ -15,6 +15,9 @@ import { FilterModal, type Filters } from '@/components/opportunities/FilterModa
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 const mockOpportunities: Opportunity[] = [
   {
@@ -144,7 +147,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Adquira 5% de uma holding com fazendas produtivas e tecnologia de ponta. Operação lucrativa e consolidada no mercado.',
     icon: Factory,
     details: [
-      { label: 'Investimento', value: 'R$ 12.000.000,00' }
+        { label: 'Investimento', value: 'R$ 12.000.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/84cc16/ffffff.png?text=Agro',
     value: 12000000,
@@ -157,7 +160,7 @@ const mockOpportunities: Opportunity[] = [
     description: 'Lote com 8 veículos sedan (Mercedes e BMW) com baixa quilometragem, ano 2022/23. Ideal para empresas de locação ou transporte executivo.',
     icon: Gavel,
     details: [
-      { label: 'Valor do Lote', value: 'R$ 1.800.000,00' }
+        { label: 'Valor do Lote', value: 'R$ 1.800.000,00' }
     ],
     imageUrl: 'https://placehold.co/800x600/64748b/ffffff.png?text=Frota',
     value: 1800000,
@@ -276,6 +279,8 @@ function OpportunityList() {
 function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
     const router = useRouter();
     const opportunity = mockOpportunities.find(opp => opp.id === opportunityId);
+    const { toast } = useToast();
+    const [isProcessing, setIsProcessing] = useState(false);
 
     if (!opportunity) {
         return (
@@ -286,6 +291,14 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                  </Button>
             </div>
         )
+    }
+    
+    const handleInterest = async () => {
+        setIsProcessing(true);
+        toast({ title: "Processando...", description: "Redirecionando para o checkout seguro."});
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        router.push(`/checkout?opportunityId=${opportunityId}`);
+        setIsProcessing(false);
     }
 
     const { type, title, description, icon: Icon, details, imageUrl, advertiserName, advertiserAvatar, advertiserReputation, advertiserRating } = opportunity;
@@ -373,7 +386,26 @@ function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
                         <CardDescription>Interessado nesta oportunidade? Inicie uma conversa segura.</CardDescription>
                     </CardHeader>
                     <CardFooter>
-                        <Button className="w-full sm:w-auto">Demonstrar Interesse</Button>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button className="w-full sm:w-auto" disabled={isProcessing}>
+                                    {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                    Demonstrar Interesse
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Confirmar Interesse</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Você está prestes a iniciar o processo de aquisição. Você será redirecionado para a página de checkout seguro para continuar.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleInterest}>Continuar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </CardFooter>
                  </Card>
             </div>

@@ -83,7 +83,7 @@ export function Header() {
           <SheetContent side="left" className="flex flex-col p-0">
             <div className="flex h-16 items-center border-b px-4 shrink-0">
               <Link href="/home" className="flex items-center gap-2 font-semibold">
-                <Image src="https://dynamic.tiggomark.com.br/images/logo-nexus.png" alt="NexusKey Logo" width={40} height={40} />
+                <Image src="/logo-nexus.webp" alt="NexusKey Logo" width={40} height={40} />
                 <span className="">NexusKey</span>
               </Link>
             </div>

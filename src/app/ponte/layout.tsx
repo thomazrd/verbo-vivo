@@ -16,7 +16,7 @@ export default function PonteLayout({ children }: { children: ReactNode }) {
     <div className={cn("min-h-screen", fontSerif.variable)}>
       <header className="py-4 border-b bg-background">
         <div className="container mx-auto flex items-center gap-2">
-            <Image src="https://dynamic.tiggomark.com.br/images/logo-nexus.png" alt="NexusKey Logo" width={32} height={32} />
+            <Image src="/logo-nexus.webp" alt="NexusKey Logo" width={32} height={32} />
             <span className="font-semibold">NexusKey</span>
         </div>
       </header>

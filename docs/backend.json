@@ -1,0 +1,344 @@
+
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Stores login and access control information for all users.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User's login email."
+        },
+        "role": {
+          "type": "string",
+          "description": "User's profile/role in the system.",
+          "enum": ["gestor", "professor", "pai"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "associatedIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of associated IDs. For a PARENT, IDs of their children. For a TEACHER, their own teacherId."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of user creation."
+        }
+      },
+      "required": ["email", "role", "name", "createdAt"]
+    },
+    "School": {
+      "title": "School",
+      "description": "Stores information about educational institutions.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the school."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the school."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number for the school."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of school creation."
+        }
+      },
+      "required": ["name", "createdAt"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "Stores information about classes within a school.",
+      "type": "object",
+      "properties": {
+        "schoolId": {
+          "type": "string",
+          "description": "Reference to the 'schools' collection."
+        },
+        "teacherId": {
+          "type": "string",
+          "description": "Reference to the 'teachers' collection."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the class, e.g., '5th Grade A'."
+        },
+        "year": {
+          "type": "number",
+          "description": "The academic year."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of class creation."
+        }
+      },
+      "required": ["schoolId", "teacherId", "name", "year", "createdAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Stores information about teachers.",
+      "type": "object",
+      "properties": {
+        "schoolId": {
+          "type": "string",
+          "description": "Reference to the 'schools' collection."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the teacher."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email for the teacher."
+        },
+        "subjects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of subjects taught by the teacher."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of teacher creation."
+        }
+      },
+      "required": ["schoolId", "name", "email", "createdAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Stores information about students.",
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string",
+          "description": "Reference to the 'classes' collection."
+        },
+        "schoolId": {
+          "type": "string",
+          "description": "Denormalized reference to the 'schools' collection for easier queries."
+        },
+        "parentUserIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of UIDs from the 'users' collection corresponding to the student's parents."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the student."
+        },
+        "birthDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Student's date of birth."
+        },
+        "registrationId": {
+          "type": "string",
+          "description": "Student's registration ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of student creation."
+        }
+      },
+      "required": ["classId", "schoolId", "parentUserIds", "name", "createdAt"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily attendance record for an entire class.",
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string"
+        },
+        "schoolId": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "teacherId": {
+          "type": "string"
+        },
+        "studentsStatus": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["presente", "falta"]
+          },
+          "description": "Map of student IDs to their attendance status for the day."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["classId", "schoolId", "date", "teacherId", "studentsStatus", "lastUpdated"]
+    },
+    "Grade": {
+      "title": "Grade",
+      "description": "Record of a student's grade for an assessment.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string"
+        },
+        "classId": {
+          "type": "string"
+        },
+        "schoolId": {
+          "type": "string"
+        },
+        "teacherId": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the assessment, e.g., 'Prova Bimestral 1'."
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxScore": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["studentId", "classId", "schoolId", "teacherId", "subject", "score", "maxScore", "date", "createdAt"]
+    },
+    "DashboardData": {
+      "title": "DashboardData",
+      "description": "Stores pre-aggregated data for manager dashboards.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["school", "class"]
+        },
+        "totalAbsencesMonth": {
+          "type": "number"
+        },
+        "averageGradeGeneral": {
+          "type": "number"
+        },
+        "dataPoints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "absences": { "type": "number" }
+            }
+          }
+        },
+        "lastUpdated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["type", "lastUpdated"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Record of a notification to be sent to a parent.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the parent from the 'users' collection."
+        },
+        "studentName": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["ABSENCE"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "studentName", "type", "message", "isRead", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": ["email", "google"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profile and authentication information."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Stores information about each school."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/Class" },
+      "description": "Stores information about each class."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Stores information about each teacher."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Stores information about each student."
+    },
+    "/attendances/{attendanceId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Daily attendance records, with document ID as {classId}_{YYYY-MM-DD}."
+    },
+    "/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/Grade" },
+      "description": "Stores individual grades for students."
+    },
+    "/dashboardData/{dataId}": {
+      "schema": { "$ref": "#/entities/DashboardData" },
+      "description": "Stores pre-aggregated data for dashboards."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Stores notifications for users."
+    }
+  }
+}
+
+    

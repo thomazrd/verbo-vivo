@@ -4,48 +4,48 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 210 20% 98%; /* Cinza Claro: #F5F7FA */
+    --foreground: 240 2% 29%; /* Cinza Escuro: #4A4A4A */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 2% 29%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 34 83% 71%; /* Ouro Acetinado */
-    --primary-foreground: 34 83% 11%;
-    --secondary: 216 67% 14%; /* Azul Meia-Noite */
-    --secondary-foreground: 40 17% 94%; /* Branco Névoa */
-    --muted: 216 67% 14%; /* Azul Meia-Noite */
-    --muted-foreground: 216 34% 65%;
-    --accent: 216 67% 14%; /* Azul Meia-Noite */
-    --accent-foreground: 40 17% 94%; /* Branco Névoa */
+    --popover-foreground: 240 2% 29%;
+    --primary: 207 100% 30%; /* Azul Confiança: #005A9C */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 20% 98%; /* Cinza Claro: #F5F7FA */
+    --secondary-foreground: 207 100% 30%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 240 2% 45%;
+    --accent: 167 100% 38%; /* Verde Proativo: #00C49A */
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 216 67% 24%; /* Um pouco mais claro que Azul Meia-Noite */
-    --input: 216 67% 24%;
-    --ring: 34 83% 71%; /* Ouro Acetinado */
+    --border: 210 20% 90%;
+    --input: 210 20% 90%;
+    --ring: 207 100% 30%;
     --radius: 0.75rem;
   }
 
   .dark {
-    --background: 0 0% 7.1%; /* Carvão Profundo */
-    --foreground: 40 17% 94%; /* Branco Névoa */
-    --card: 216 67% 14%; /* Azul Meia-Noite */
-    --card-foreground: 40 17% 94%; /* Branco Névoa */
-    --popover: 216 67% 14%; /* Azul Meia-Noite */
-    --popover-foreground: 40 17% 94%; /* Branco Névoa */
-    --primary: 34 83% 71%; /* Ouro Acetinado */
-    --primary-foreground: 34 83% 11%;
-    --secondary: 216 67% 24%; /* Azul Meia-Noite um pouco mais claro */
-    --secondary-foreground: 40 17% 94%; /* Branco Névoa */
-    --muted: 216 67% 14%; /* Azul Meia-Noite */
-    --muted-foreground: 216 34% 65%;
-    --accent: 216 67% 24%; /* Azul Meia-Noite um pouco mais claro */
-    --accent-foreground: 40 17% 94%; /* Branco Névoa */
+    --background: 220 13% 11%;
+    --foreground: 210 20% 98%;
+    --card: 220 13% 18%;
+    --card-foreground: 210 20% 98%;
+    --popover: 220 13% 11%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 207 100% 45%; /* Azul primário um pouco mais claro para o modo escuro */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 13% 25%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 220 13% 25%;
+    --muted-foreground: 210 20% 65%;
+    --accent: 167 100% 38%; /* Verde Proativo */
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 216 67% 24%;
-    --input: 216 67% 24%;
-    --ring: 34 83% 71%;
+    --border: 220 13% 25%;
+    --input: 220 13% 25%;
+    --ring: 207 100% 45%;
   }
 }
 

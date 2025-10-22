@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Montserrat, Noto_Serif, Noto_Sans_JP, Noto_Sans_SC } from "next/font/google";
+import { Montserrat, Nunito_Sans, Noto_Sans_JP, Noto_Sans_SC } from "next/font/google";
 import "./globals.css";
 import "@/i18n"; // Import to initialize i18next
 import { cn } from "@/lib/utils";
@@ -10,14 +10,14 @@ import { Toaster } from "@/components/ui/toaster";
 import I18nInitializer from "@/components/layout/I18nInitializer";
 import { useEffect } from "react";
 
-const fontSans = Montserrat({
+const fontDisplay = Montserrat({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-display",
 });
 
-const fontSerif = Noto_Serif({
+const fontBody = Nunito_Sans({
   subsets: ["latin"],
-  variable: "--font-serif",
+  variable: "--font-body",
 });
 
 const fontJp = Noto_Sans_JP({
@@ -50,17 +50,17 @@ export default function RootLayout({
   }, []);
 
   return (
-    <html lang="en" suppressHydrationWarning className="dark">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#09090B" />
+        <meta name="theme-color" content="#F5F7FA" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png"></link>
       </head>
       <body
         className={cn(
           "min-h-screen bg-background font-sans antialiased",
-          fontSans.variable,
-          fontSerif.variable,
+          fontDisplay.variable,
+          fontBody.variable,
           fontJp.variable,
           fontSc.variable
         )}

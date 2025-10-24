@@ -119,7 +119,7 @@ export function LoginForm() {
           </div>
           <Button type="submit" className="w-full font-bold font-display uppercase tracking-wider" size="lg" disabled={isLoading || isGoogleLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Entrar
+            ENTRAR NO SISTEMA
           </Button>
         </form>
       </Form>

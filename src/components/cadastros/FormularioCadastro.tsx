@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -47,6 +48,7 @@ const alunoSchema = z.object({
   nomeCompleto: z.string().min(3, "Nome muito curto"),
   dataNascimento: z.string().min(1, "Data de nascimento é obrigatória"),
   cpf: z.string().optional(),
+  escolaId: z.string().min(1, "Escola é obrigatória"),
   turmaId: z.string().min(1, "Turma é obrigatória"),
   responsavelNome: z.string().min(3, "Nome do responsável é obrigatório"),
   responsavelEmail: z.string().email("Email do responsável inválido"),
@@ -182,12 +184,21 @@ export function FormularioCadastro({ isOpen, onClose, entityType, entityData }: 
                         )}/>
                         
                         <h4 className="text-sm font-semibold text-primary border-b pb-2 pt-4">Matrícula</h4>
+                         <FormField name="escolaId" control={form.control} render={({ field }) => (
+                             <FormItem>
+                                <FormLabel>Escola</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecione a escola..." /></SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="1">E.M. João Silva</SelectItem><SelectItem value="2">E.E. Maria Aparecida</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                            </FormItem>
+                        )}/>
                         <FormField name="turmaId" control={form.control} render={({ field }) => (
                              <FormItem>
                                 <FormLabel>Turma</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Selecione a turma..." /></SelectTrigger></FormControl>
-                                    <SelectContent><SelectItem value="t1">8º Ano A - E.M. João Silva</SelectItem><SelectItem value="t2">9º Ano B - E.E. Maria Aparecida</SelectItem></SelectContent>
+                                    <SelectContent><SelectItem value="t1">8º Ano A</SelectItem><SelectItem value="t2">9º Ano B</SelectItem></SelectContent>
                                 </Select><FormMessage />
                             </FormItem>
                         )}/>
@@ -218,16 +229,16 @@ export function FormularioCadastro({ isOpen, onClose, entityType, entityData }: 
                 </DialogHeader>
                 <ScrollArea className="max-h-[70vh]">
                      <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2 pr-6">
+                        <form id="unified-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2 pr-6">
                            {renderFormFields()}
                         </form>
                     </Form>
                 </ScrollArea>
                 <DialogFooter className="pt-4 border-t">
                     <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancelar</Button>
-                    <Button type="submit" form="dummy" onClick={form.handleSubmit(onSubmit)} disabled={isSaving}>
+                    <Button type="submit" form="unified-form" disabled={isSaving}>
                         {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Salvar
+                        Salvar Cadastro
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -1,9 +1,11 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowDown, ArrowUp, BarChart, Bell, Percent, UserCheck, UserX } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart, Bell, UserCheck, UserX } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 const kpiData = [
@@ -38,9 +40,33 @@ const attendanceData = [
 export default function GestorDashboardPage() {
     return (
         <div className="container mx-auto max-w-7xl py-8 px-4 space-y-8">
-            <header>
-                <h1 className="text-3xl font-bold tracking-tight">Visão Geral da Rede</h1>
-                <p className="text-muted-foreground">Acompanhe os indicadores chave da sua rede de ensino.</p>
+            <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Visão Geral da Rede Municipal</h1>
+                    <p className="text-muted-foreground">Acompanhe os indicadores chave da sua rede de ensino.</p>
+                </div>
+                <div className="flex gap-2 w-full sm:w-auto">
+                     <Select defaultValue="30d">
+                        <SelectTrigger className="w-full sm:w-[160px]">
+                            <SelectValue placeholder="Período" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="30d">Últimos 30 dias</SelectItem>
+                            <SelectItem value="90d">Último Trimestre</SelectItem>
+                            <SelectItem value="1y">Último Ano</SelectItem>
+                        </SelectContent>
+                    </Select>
+                     <Select>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Filtrar por Escola" />
+                        </SelectTrigger>
+                        <SelectContent>
+                             <SelectItem value="all">Todas as Escolas</SelectItem>
+                             <SelectItem value="school1">E.M. João Silva</SelectItem>
+                             <SelectItem value="school2">E.E. Maria Aparecida</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
             </header>
 
             {/* KPI Cards */}
@@ -52,7 +78,7 @@ export default function GestorDashboardPage() {
                             <item.icon className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{item.value}</div>
+                            <div className={`text-2xl font-bold ${item.changeType === 'negative' && item.name.includes('Risco') ? 'text-destructive' : ''}`}>{item.value}</div>
                             <p className="text-xs text-muted-foreground flex items-center">
                                 <span className={`flex items-center ${item.changeType === 'positive' ? 'text-green-600' : item.changeType === 'negative' ? 'text-red-600' : ''}`}>
                                     {item.changeType === 'positive' ? <ArrowUp className="h-4 w-4" /> : item.changeType === 'negative' ? <ArrowDown className="h-4 w-4" /> : null}
@@ -76,8 +102,8 @@ export default function GestorDashboardPage() {
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis dataKey="month" />
                                 <YAxis domain={[70, 100]} tickFormatter={(value) => `${value}%`} />
-                                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
-                                <Line type="monotone" dataKey="Frequência" stroke="hsl(var(--primary))" strokeWidth={2} activeDot={{ r: 8 }} />
+                                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }} />
+                                <Line type="monotone" dataKey="Frequência" stroke="hsl(var(--accent))" strokeWidth={2} activeDot={{ r: 8, fill: 'hsl(var(--accent))' }} dot={{ fill: 'hsl(var(--accent))' }} />
                             </LineChart>
                         </ResponsiveContainer>
                     </CardContent>
@@ -114,14 +140,14 @@ export default function GestorDashboardPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Nome da Escola</TableHead>
-                                <TableHead className="text-center">Frequência</TableHead>
+                                <TableHead className="text-center">% Frequência</TableHead>
                                 <TableHead className="text-center">Média de Notas</TableHead>
                                 <TableHead className="text-center">Alunos em Risco</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {schoolPerformance.map((school) => (
-                                <TableRow key={school.name}>
+                                <TableRow key={school.name} className="cursor-pointer">
                                     <TableCell className="font-medium">{school.name}</TableCell>
                                     <TableCell className="text-center">{school.attendance}</TableCell>
                                     <TableCell className="text-center">{school.averageGrade}</TableCell>

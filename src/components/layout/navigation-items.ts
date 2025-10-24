@@ -1,11 +1,14 @@
 import {
   Home,
   Settings,
+  LayoutDashboard,
+  FilePlus2,
 } from "lucide-react";
 import type { TFunction } from 'i18next';
 
 export const mainNavItems = (t: TFunction) => [
-  { href: "/home", label: t('nav_home'), icon: Home },
+  { href: "/dashboard/gestor", label: 'Painel do Gestor', icon: LayoutDashboard },
+  { href: "/cadastros", label: 'Gerenciar Cadastros', icon: FilePlus2 },
 ];
 
 export const secondaryNavItems = (t: TFunction) => [

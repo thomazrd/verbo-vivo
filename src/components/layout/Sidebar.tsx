@@ -58,8 +58,8 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
       <div className="flex h-full max-h-screen flex-col gap-2">
         <div className="flex h-16 items-center border-b px-4 lg:px-6 shrink-0">
           <Link href="/home" className="flex items-center gap-2 font-semibold">
-            <Image src="/logo-nexus.webp" alt="NexusKey Logo" width={40} height={40} />
-            {!isCollapsed && <span className="">NexusKey</span>}
+            <Image src="/logo-nexus.webp" alt="Educa 360 Logo" width={40} height={40} />
+            {!isCollapsed && <span className="">Educa 360</span>}
           </Link>
         </div>
 

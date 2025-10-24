@@ -1,6 +1,6 @@
-# Como Contribuir para o NexusKey
+# Como Contribuir para o Educa 360
 
-Primeiramente, muito obrigado pelo seu interesse em contribuir com o NexusKey! Somos uma comunidade que busca usar a tecnologia para aprofundar a jornada de fé de milhares de pessoas. Toda contribuição, grande ou pequena, é valiosa para nós.
+Primeiramente, muito obrigado pelo seu interesse em contribuir com o Educa 360! Somos uma comunidade que busca usar a tecnologia para aprofundar a jornada de fé de milhares de pessoas. Toda contribuição, grande ou pequena, é valiosa para nós.
 
 Este documento é um guia para ajudar você a fazer sua contribuição.
 
@@ -10,7 +10,7 @@ Ao participar deste projeto, você concorda em seguir nosso [Código de Conduta]
 
 ## Como Posso Ajudar?
 
-Existem muitas maneiras de contribuir com o NexusKey:
+Existem muitas maneiras de contribuir com o Educa 360:
 
 *   **Reportando Bugs:** Se você encontrar um erro na aplicação, por favor, nos informe.
 *   **Sugerindo Melhorias:** Tem uma ideia para uma nova funcionalidade ou para melhorar uma existente? Adoraríamos ouvir.
@@ -39,7 +39,7 @@ Para contribuir com código, por favor, siga este processo:
     ```bash
     git push origin feat/minha-nova-feature
     ```
-6.  **Abra um Pull Request:** No repositório original do NexusKey, abra um Pull Request da sua branch para a branch `master`.
+6.  **Abra um Pull Request:** No repositório original do Educa 360, abra um Pull Request da sua branch para a branch `master`.
 7.  **Descreva seu PR:** Preencha o template do Pull Request com uma descrição clara do que você fez, por que fez e como isso pode ser testado.
 
 ## Guias de Estilo

@@ -35,8 +35,8 @@ export default function RootRedirectPage() {
   return (
     <div className="flex h-screen w-screen flex-col items-center justify-center bg-background gap-4">
         <div className="flex items-center gap-3 text-primary">
-            <Image src="/logo-nexus.webp" alt="NexusKey Logo" width={40} height={40} />
-            <h1 className="text-4xl font-bold tracking-tight">NexusKey</h1>
+            <Image src="/logo-nexus.webp" alt="Educa 360 Logo" width={40} height={40} />
+            <h1 className="text-4xl font-bold tracking-tight">Educa 360</h1>
         </div>
         <div className="flex items-center gap-2 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />

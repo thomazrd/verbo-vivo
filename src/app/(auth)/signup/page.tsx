@@ -9,7 +9,7 @@ export default function SignUpPage() {
   return (
     <Card className="w-full max-w-md border">
       <CardHeader className="items-center text-center space-y-3">
-        <Image src="/logo-nexus.webp" alt="NexusKey Logo" width={40} height={40} />
+        <Image src="/logo-nexus.webp" alt="Educa 360 Logo" width={40} height={40} />
         <CardTitle className="text-2xl font-bold tracking-tight">
           Crie sua Conta
         </CardTitle>

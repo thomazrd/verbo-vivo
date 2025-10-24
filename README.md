@@ -1,12 +1,12 @@
 <p align="center"><img src="screenshots/treinamento.png" alt="Centro de Treinamento" width="800"></p>
 
-# NexusKey - Sua plataforma de negociação de alto nível
-NexusKey é uma plataforma digital interativa projetada para aprofundar sua jornada de fé e estudo bíblico. Combinando ferramentas de leitura, meditação, comunidade e inteligência artificial, o NexusKey oferece uma experiência personalizada e enriquecedora para o seu crescimento espiritual.
+# Educa 360 - Sua plataforma de negociação de alto nível
+Educa 360 é uma plataforma digital interativa projetada para aprofundar sua jornada de fé e estudo bíblico. Combinando ferramentas de leitura, meditação, comunidade e inteligência artificial, o Educa 360 oferece uma experiência personalizada e enriquecedora para o seu crescimento espiritual.
 
 
 ## ✨ Manual de Funcionalidades
 
-Este guia detalha como utilizar cada ferramenta do NexusKey para fortalecer sua jornada.
+Este guia detalha como utilizar cada ferramenta do Educa 360 para fortalecer sua jornada.
 
 ### 😔 Jornada de Sentimentos
 **O que é?** Uma ferramenta guiada por IA para ajudar a processar emoções à luz das Escrituras.
@@ -270,7 +270,7 @@ Esta seção descreve as coleções e estruturas chave no Firestore.
 
 ## 🤝 Como Contribuir
 
-Agradecemos o interesse em contribuir com o NexusKey! No momento, estamos estruturando nosso processo de contribuição. Em breve, adicionaremos mais informações sobre como você pode participar.
+Agradecemos o interesse em contribuir com o Educa 360! No momento, estamos estruturando nosso processo de contribuição. Em breve, adicionaremos mais informações sobre como você pode participar.
 
 ## 📄 Licença
 

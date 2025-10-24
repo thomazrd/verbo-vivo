@@ -81,8 +81,8 @@ export function Header() {
           <SheetContent side="left" className="flex flex-col p-0">
             <div className="flex h-16 items-center border-b px-4 shrink-0">
               <Link href="/home" className="flex items-center gap-2 font-semibold">
-                <Image src="/logo-nexus.webp" alt="NexusKey Logo" width={40} height={40} />
-                <span className="">NexusKey</span>
+                <Image src="/logo-nexus.webp" alt="Educa 360 Logo" width={40} height={40} />
+                <span className="">Educa 360</span>
               </Link>
             </div>
             <ScrollArea className="flex-1">

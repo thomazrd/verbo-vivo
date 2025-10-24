@@ -1,6 +1,6 @@
-# Arquitetura Técnica Detalhada: NexusKey
+# Arquitetura Técnica Detalhada: Educa 360
 
-A aplicação "NexusKey" é uma plataforma web moderna e interativa, construída com uma arquitetura full-stack baseada em JavaScript/TypeScript, que integra de forma coesa tecnologias de frontend, backend serverless e inteligência artificial.
+A aplicação "Educa 360" é uma plataforma web moderna e interativa, construída com uma arquitetura full-stack baseada em JavaScript/TypeScript, que integra de forma coesa tecnologias de frontend, backend serverless e inteligência artificial.
 
 ---
 

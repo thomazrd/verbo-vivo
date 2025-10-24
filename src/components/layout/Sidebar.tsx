@@ -17,7 +17,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Button } from "../ui/button";
 import { useTranslation } from "react-i18next";
 import { mainNavItems, secondaryNavItems } from "./navigation-items";
-import { RankIndicator } from "./RankIndicator";
 import { useAuth } from "@/hooks/use-auth";
 import {
   DropdownMenu,
@@ -63,10 +62,6 @@ export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
             {!isCollapsed && <span className="">NexusKey</span>}
           </Link>
         </div>
-
-        <RankIndicator 
-            isCollapsed={isCollapsed}
-        />
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <TooltipProvider delayDuration={0}>

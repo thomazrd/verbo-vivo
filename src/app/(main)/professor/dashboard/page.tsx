@@ -17,7 +17,7 @@ export default function ProfessorDashboardPage() {
     return (
         <div className="container mx-auto max-w-7xl py-8 px-4 space-y-8">
              <header>
-                <h1 className="text-3xl font-bold tracking-tight">Minhas Turmas</h1>
+                <h1 className="text-3xl font-bold tracking-tight">Painel do Professor</h1>
                 <p className="text-muted-foreground">Selecione uma turma para lançar notas ou frequência.</p>
             </header>
 

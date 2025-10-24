@@ -80,7 +80,7 @@ export function FormularioCadastro({ isOpen, onClose, entityType, entityData }: 
 
     useEffect(() => {
         form.reset(entityData || {});
-    }, [entityData, form]);
+    }, [entityData, form, isOpen]);
     
     const handleOpenChange = (open: boolean) => {
         if (!open) {
@@ -171,48 +171,60 @@ export function FormularioCadastro({ isOpen, onClose, entityType, entityData }: 
                 );
              case 'alunos':
                 return (
-                    <div className="space-y-4">
-                        <h4 className="text-sm font-semibold text-primary border-b pb-2">Dados do Aluno</h4>
-                        <FormField name="nomeCompleto" control={form.control} render={({ field }) => (
-                            <FormItem><FormLabel>Nome Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                         <FormField name="dataNascimento" control={form.control} render={({ field }) => (
-                            <FormItem><FormLabel>Data de Nascimento</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                         <FormField name="cpf" control={form.control} render={({ field }) => (
-                            <FormItem><FormLabel>CPF (Opcional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        
-                        <h4 className="text-sm font-semibold text-primary border-b pb-2 pt-4">Matrícula</h4>
-                         <FormField name="escolaId" control={form.control} render={({ field }) => (
-                             <FormItem>
-                                <FormLabel>Escola</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecione a escola..." /></SelectTrigger></FormControl>
-                                    <SelectContent><SelectItem value="1">E.M. João Silva</SelectItem><SelectItem value="2">E.E. Maria Aparecida</SelectItem></SelectContent>
-                                </Select><FormMessage />
-                            </FormItem>
-                        )}/>
-                        <FormField name="turmaId" control={form.control} render={({ field }) => (
-                             <FormItem>
-                                <FormLabel>Turma</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecione a turma..." /></SelectTrigger></FormControl>
-                                    <SelectContent><SelectItem value="t1">8º Ano A</SelectItem><SelectItem value="t2">9º Ano B</SelectItem></SelectContent>
-                                </Select><FormMessage />
-                            </FormItem>
-                        )}/>
+                    <div className="space-y-6">
+                        <div>
+                            <h4 className="text-sm font-semibold text-primary border-b pb-2 mb-4">Dados do Aluno</h4>
+                            <div className="space-y-4">
+                                <FormField name="nomeCompleto" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Nome Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField name="dataNascimento" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Data de Nascimento</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField name="cpf" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>CPF (Opcional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                            </div>
+                        </div>
 
-                        <h4 className="text-sm font-semibold text-primary border-b pb-2 pt-4">Responsável</h4>
-                         <FormField name="responsavelNome" control={form.control} render={({ field }) => (
-                            <FormItem><FormLabel>Nome do Responsável</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                         <FormField name="responsavelEmail" control={form.control} render={({ field }) => (
-                            <FormItem><FormLabel>Email do Responsável</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                         <FormField name="responsavelCelular" control={form.control} render={({ field }) => (
-                            <FormItem><FormLabel>Celular do Responsável</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
+                        <div>
+                            <h4 className="text-sm font-semibold text-primary border-b pb-2 mb-4">Matrícula</h4>
+                            <div className="space-y-4">
+                                <FormField name="escolaId" control={form.control} render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Escola</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione a escola..." /></SelectTrigger></FormControl>
+                                            <SelectContent><SelectItem value="1">E.M. João Silva</SelectItem><SelectItem value="2">E.E. Maria Aparecida</SelectItem></SelectContent>
+                                        </Select><FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField name="turmaId" control={form.control} render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Turma</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione a turma..." /></SelectTrigger></FormControl>
+                                            <SelectContent><SelectItem value="t1">8º Ano A</SelectItem><SelectItem value="t2">9º Ano B</SelectItem></SelectContent>
+                                        </Select><FormMessage />
+                                    </FormItem>
+                                )}/>
+                            </div>
+                        </div>
+
+                        <div>
+                             <h4 className="text-sm font-semibold text-primary border-b pb-2 mb-4">Responsável</h4>
+                             <div className="space-y-4">
+                                <FormField name="responsavelNome" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Nome do Responsável</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField name="responsavelEmail" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Email do Responsável</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField name="responsavelCelular" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Celular do Responsável</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                            </div>
+                        </div>
                     </div>
                 );
         }

@@ -42,7 +42,7 @@
         "periodo": { "type": "string" },
         "escolaId": { "type": "string" },
         "escolaNome": { "type": "string", "description": "Denormalizado para leitura rápida." },
-        "professorId": { "type": "string" },
+        "professorId": { "type": "string", "description": "Ref para `users` com role `professor`." },
         "alunoCount": { "type": "number" },
         "agregados": {
           "type": "object",

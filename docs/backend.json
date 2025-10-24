@@ -1,301 +1,138 @@
-
 {
   "entities": {
-    "User": {
-      "title": "User",
-      "description": "Stores login and access control information for all users.",
+    "Usuario": {
+      "title": "Usuário",
+      "description": "Perfil de todos os usuários que podem logar (Gestor, Professor, Pai).",
       "type": "object",
       "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "User's login email."
-        },
-        "role": {
-          "type": "string",
-          "description": "User's profile/role in the system.",
-          "enum": ["gestor", "professor", "pai"]
-        },
-        "name": {
-          "type": "string",
-          "description": "Full name of the user."
-        },
-        "associatedIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Array of associated IDs. For a PARENT, IDs of their children. For a TEACHER, their own teacherId."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of user creation."
-        }
+        "nome": { "type": "string", "description": "Nome Completo do Usuário" },
+        "email": { "type": "string", "format": "email", "description": "Email de login" },
+        "cpf": { "type": "string", "description": "CPF do usuário (opcional)" },
+        "role": { "type": "string", "enum": ["gestor", "professor", "pai"] },
+        "turmaIds": { "type": "array", "items": { "type": "string" }, "description": "IDs das turmas associadas ao professor." },
+        "alunoIds": { "type": "array", "items": { "type": "string" }, "description": "IDs dos alunos (filhos) associados ao pai." },
+        "pushTokens": { "type": "array", "items": { "type": "string" } }
       },
-      "required": ["email", "role", "name", "createdAt"]
+      "required": ["nome", "email", "role"]
     },
-    "School": {
-      "title": "School",
-      "description": "Stores information about educational institutions.",
+    "Escola": {
+      "title": "Escola",
+      "description": "Cadastro das instituições de ensino.",
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the school."
-        },
-        "address": {
-          "type": "string",
-          "description": "Address of the school."
-        },
-        "phone": {
-          "type": "string",
-          "description": "Contact phone number for the school."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of school creation."
-        }
-      },
-      "required": ["name", "createdAt"]
-    },
-    "Class": {
-      "title": "Class",
-      "description": "Stores information about classes within a school.",
-      "type": "object",
-      "properties": {
-        "schoolId": {
-          "type": "string",
-          "description": "Reference to the 'schools' collection."
-        },
-        "teacherId": {
-          "type": "string",
-          "description": "Reference to the 'teachers' collection."
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the class, e.g., '5th Grade A'."
-        },
-        "year": {
-          "type": "number",
-          "description": "The academic year."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of class creation."
-        }
-      },
-      "required": ["schoolId", "teacherId", "name", "year", "createdAt"]
-    },
-    "Teacher": {
-      "title": "Teacher",
-      "description": "Stores information about teachers.",
-      "type": "object",
-      "properties": {
-        "schoolId": {
-          "type": "string",
-          "description": "Reference to the 'schools' collection."
-        },
-        "name": {
-          "type": "string",
-          "description": "Full name of the teacher."
-        },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "Contact email for the teacher."
-        },
-        "subjects": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "List of subjects taught by the teacher."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of teacher creation."
-        }
-      },
-      "required": ["schoolId", "name", "email", "createdAt"]
-    },
-    "Student": {
-      "title": "Student",
-      "description": "Stores information about students.",
-      "type": "object",
-      "properties": {
-        "classId": {
-          "type": "string",
-          "description": "Reference to the 'classes' collection."
-        },
-        "schoolId": {
-          "type": "string",
-          "description": "Denormalized reference to the 'schools' collection for easier queries."
-        },
-        "parentUserIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Array of UIDs from the 'users' collection corresponding to the student's parents."
-        },
-        "name": {
-          "type": "string",
-          "description": "Full name of the student."
-        },
-        "birthDate": {
-          "type": "string",
-          "format": "date",
-          "description": "Student's date of birth."
-        },
-        "registrationId": {
-          "type": "string",
-          "description": "Student's registration ID."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of student creation."
-        }
-      },
-      "required": ["classId", "schoolId", "parentUserIds", "name", "createdAt"]
-    },
-    "Attendance": {
-      "title": "Attendance",
-      "description": "Daily attendance record for an entire class.",
-      "type": "object",
-      "properties": {
-        "classId": {
-          "type": "string"
-        },
-        "schoolId": {
-          "type": "string"
-        },
-        "date": {
-          "type": "string",
-          "format": "date"
-        },
-        "teacherId": {
-          "type": "string"
-        },
-        "studentsStatus": {
+        "nome": { "type": "string" },
+        "endereco": { "type": "object" },
+        "agregados": {
           "type": "object",
-          "additionalProperties": {
-            "type": "string",
-            "enum": ["presente", "falta"]
-          },
-          "description": "Map of student IDs to their attendance status for the day."
-        },
-        "lastUpdated": {
-          "type": "string",
-          "format": "date-time"
+          "properties": {
+            "frequenciaMedia": { "type": "number" },
+            "mediaGeralNotas": { "type": "number" },
+            "totalAlunosRisco": { "type": "number" }
+          }
         }
       },
-      "required": ["classId", "schoolId", "date", "teacherId", "studentsStatus", "lastUpdated"]
+      "required": ["nome"]
     },
-    "Grade": {
-      "title": "Grade",
-      "description": "Record of a student's grade for an assessment.",
+    "Turma": {
+      "title": "Turma",
+      "description": "Cadastro das turmas, vinculadas a uma escola.",
       "type": "object",
       "properties": {
-        "studentId": {
-          "type": "string"
-        },
-        "classId": {
-          "type": "string"
-        },
-        "schoolId": {
-          "type": "string"
-        },
-        "teacherId": {
-          "type": "string"
-        },
-        "subject": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string",
-          "description": "Description of the assessment, e.g., 'Prova Bimestral 1'."
-        },
-        "score": {
-          "type": "number"
-        },
-        "maxScore": {
-          "type": "number"
-        },
-        "date": {
-          "type": "string",
-          "format": "date"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": ["studentId", "classId", "schoolId", "teacherId", "subject", "score", "maxScore", "date", "createdAt"]
-    },
-    "DashboardData": {
-      "title": "DashboardData",
-      "description": "Stores pre-aggregated data for manager dashboards.",
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": ["school", "class"]
-        },
-        "totalAbsencesMonth": {
-          "type": "number"
-        },
-        "averageGradeGeneral": {
-          "type": "number"
-        },
-        "dataPoints": {
+        "nome": { "type": "string" },
+        "periodo": { "type": "string" },
+        "escolaId": { "type": "string" },
+        "escolaNome": { "type": "string", "description": "Denormalizado para leitura rápida." },
+        "professorId": { "type": "string" },
+        "alunoCount": { "type": "number" },
+        "agregados": {
           "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "absences": { "type": "number" }
-            }
+          "properties": {
+            "frequenciaMedia": { "type": "number" },
+            "mediaGeralNotas": { "type": "number" },
+            "totalAlunosRisco": { "type": "number" }
+          }
+        }
+      },
+      "required": ["nome", "escolaId", "professorId"]
+    },
+    "Avaliacao": {
+      "title": "Avaliação",
+      "description": "Metadados de uma avaliação de uma turma.",
+      "type": "object",
+      "properties": {
+        "nome": { "type": "string" },
+        "data": { "type": "string", "format": "date" },
+        "disciplina": { "type": "string" }
+      },
+      "required": ["nome", "data", "disciplina"]
+    },
+    "Aluno": {
+      "title": "Aluno",
+      "description": "Documento central do aluno com dados demográficos e de matrícula.",
+      "type": "object",
+      "properties": {
+        "nomeCompleto": { "type": "string" },
+        "dataNascimento": { "type": "string", "format": "date-time" },
+        "cpf": { "type": "string" },
+        "escolaId": { "type": "string" },
+        "escolaNome": { "type": "string" },
+        "turmaId": { "type": "string" },
+        "turmaNome": { "type": "string" },
+        "responsavelInfo": {
+          "type": "object",
+          "properties": {
+            "nome": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "celular": { "type": "string" },
+            "responsavelUserId": { "type": "string" }
           }
         },
-        "lastUpdated": {
-          "type": "string",
-          "format": "date-time"
+        "agregados": {
+          "type": "object",
+          "properties": {
+            "totalFaltasMes": { "type": "number" },
+            "frequenciaPercentualMes": { "type": "number" },
+            "mediaGeral": { "type": "number" },
+            "riscoEvasao": { "type": "string", "enum": ["baixo", "medio", "alto"] }
+          }
         }
       },
-      "required": ["type", "lastUpdated"]
+      "required": ["nomeCompleto", "escolaId", "turmaId"]
     },
-    "Notification": {
-      "title": "Notification",
-      "description": "Record of a notification to be sent to a parent.",
+    "Frequencia": {
+      "title": "Frequência",
+      "description": "Registro diário de presença/falta de um aluno.",
       "type": "object",
       "properties": {
-        "userId": {
-          "type": "string",
-          "description": "UID of the parent from the 'users' collection."
-        },
-        "studentName": {
-          "type": "string"
-        },
-        "type": {
-          "type": "string",
-          "enum": ["ABSENCE"]
-        },
-        "message": {
-          "type": "string"
-        },
-        "isRead": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "data": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["P", "F"] },
+        "disciplina": { "type": "string" },
+        "justificativa": { "type": "string" }
       },
-      "required": ["userId", "studentName", "type", "message", "isRead", "createdAt"]
+      "required": ["data", "status", "disciplina"]
+    },
+    "Nota": {
+      "title": "Nota",
+      "description": "Registro de uma nota de um aluno em uma avaliação.",
+      "type": "object",
+      "properties": {
+        "avaliacaoNome": { "type": "string" },
+        "avaliacaoId": { "type": "string" },
+        "disciplina": { "type": "string" },
+        "nota": { "type": "number" },
+        "dataLancamento": { "type": "string", "format": "date-time" }
+      },
+      "required": ["avaliacaoId", "disciplina", "nota", "dataLancamento"]
+    },
+    "Rede": {
+      "title": "Rede",
+      "description": "KPIs globais para o dashboard do gestor.",
+      "type": "object",
+      "properties": {
+        "indiceRiscoEvasao": { "type": "number" },
+        "frequenciaMediaRede": { "type": "number" },
+        "desempenhoMedioRede": { "type": "number" }
+      }
     }
   },
   "auth": {
@@ -303,40 +140,36 @@
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": { "$ref": "#/entities/User" },
-      "description": "Stores user profile and authentication information."
+      "schema": { "$ref": "#/entities/Usuario" },
+      "description": "Armazena o perfil de todos os usuários (Gestor, Professor, Pai)."
     },
-    "/schools/{schoolId}": {
-      "schema": { "$ref": "#/entities/School" },
-      "description": "Stores information about each school."
+    "/escolas/{escolaId}": {
+      "schema": { "$ref": "#/entities/Escola" },
+      "description": "Lista mestra de escolas."
     },
-    "/classes/{classId}": {
-      "schema": { "$ref": "#/entities/Class" },
-      "description": "Stores information about each class."
+    "/turmas/{turmaId}": {
+      "schema": { "$ref": "#/entities/Turma" },
+      "description": "Lista mestra de turmas."
     },
-    "/teachers/{teacherId}": {
-      "schema": { "$ref": "#/entities/Teacher" },
-      "description": "Stores information about each teacher."
+    "/turmas/{turmaId}/avaliacoes/{avaliacaoId}": {
+        "schema": { "$ref": "#/entities/Avaliacao" },
+        "description": "Avaliações de uma turma específica."
     },
-    "/students/{studentId}": {
-      "schema": { "$ref": "#/entities/Student" },
-      "description": "Stores information about each student."
+    "/alunos/{alunoId}": {
+      "schema": { "$ref": "#/entities/Aluno" },
+      "description": "Documento central do aluno."
     },
-    "/attendances/{attendanceId}": {
-      "schema": { "$ref": "#/entities/Attendance" },
-      "description": "Daily attendance records, with document ID as {classId}_{YYYY-MM-DD}."
+    "/alunos/{alunoId}/frequencia/{frequenciaId}": {
+      "schema": { "$ref": "#/entities/Frequencia" },
+      "description": "Registro diário de presença/falta de um aluno."
     },
-    "/grades/{gradeId}": {
-      "schema": { "$ref": "#/entities/Grade" },
-      "description": "Stores individual grades for students."
+    "/alunos/{alunoId}/notas/{notaId}": {
+      "schema": { "$ref": "#/entities/Nota" },
+      "description": "Registro de uma nota de um aluno."
     },
-    "/dashboardData/{dataId}": {
-      "schema": { "$ref": "#/entities/DashboardData" },
-      "description": "Stores pre-aggregated data for dashboards."
-    },
-    "/notifications/{notificationId}": {
-      "schema": { "$ref": "#/entities/Notification" },
-      "description": "Stores notifications for users."
+    "/rede/status": {
+        "schema": { "$ref": "#/entities/Rede"},
+        "description": "Documento único para armazenar KPIs globais da rede."
     }
   }
 }

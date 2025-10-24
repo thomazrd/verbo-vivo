@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               goals: data.goals || [],
               topics: data.topics || [],
               aiCredits: data.aiCredits || 0,
-              visibleNavItems: data.visibleNavItems || ['/home', '/legado/dashboard', '/network-graph', '/community'],
+              visibleNavItems: data.visibleNavItems || ['/dashboard/gestor', '/cadastros', '/professor/dashboard', '/pais/dashboard'],
             };
             setUserProfile(profile);
         } else {

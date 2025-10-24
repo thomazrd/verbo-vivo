@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from "next/link";
@@ -44,7 +43,6 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 import { NotificationBell } from "../notifications/NotificationBell";
-import { WisdomPearl } from "./WisdomPearl";
 import { useTranslation } from "react-i18next";
 import { ScrollArea } from "../ui/scroll-area";
 import { secondaryNavItems, mainNavItems } from "./navigation-items";
@@ -128,7 +126,7 @@ export function Header() {
         </Sheet>
 
         <div className="flex-1 items-center justify-center hidden md:flex">
-          <WisdomPearl />
+          {/* WisdomPearl component removed */}
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">

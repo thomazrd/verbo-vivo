@@ -1,0 +1,144 @@
+
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  BookHeart,
+  ChevronLeft,
+  ChevronRight,
+  Settings,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button } from "../ui/button";
+import { useTranslation } from "react-i18next";
+import { mainNavItems, secondaryNavItems } from "./navigation-items";
+import { RankIndicator } from "./RankIndicator";
+import { getRank } from "@/lib/ranks";
+import { useAuth } from "@/hooks/use-auth";
+
+interface SidebarProps {
+  isCollapsed: boolean;
+  onToggle: () => void;
+}
+
+export function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
+  const pathname = usePathname();
+  const { t } = useTranslation();
+  const { userProfile } = useAuth();
+  const appVersion = process.env.NEXT_PUBLIC_APP_VERSION;
+
+  // Placeholder for points - replace with actual user data when available
+  const userPoints = 150; 
+  const userRank = getRank(userPoints);
+
+  return (
+    <nav
+      aria-label="Navegação Principal"
+      className={cn(
+        "hidden md:fixed md:inset-y-0 md:left-0 md:z-20 md:flex md:flex-col border-e bg-background transition-[width] duration-300 ease-in-out",
+        isCollapsed ? "md:w-[68px]" : "md:w-[220px] lg:w-[280px]"
+      )}
+    >
+      <div className="flex h-full max-h-screen flex-col gap-2">
+        <div className="flex h-16 items-center border-b px-4 lg:px-6 shrink-0">
+          <Link href="/home" className="flex items-center gap-2 font-semibold">
+            <BookHeart className="h-6 w-6 text-primary" />
+            {!isCollapsed && <span className="">Verbo Vivo</span>}
+          </Link>
+        </div>
+
+        <RankIndicator 
+            rankName={userRank.name}
+            Icon={userRank.icon}
+            iconColor={userRank.color}
+            isCollapsed={isCollapsed}
+        />
+
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          <TooltipProvider delayDuration={0}>
+            <ul className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1 py-4">
+              {mainNavItems(t).map((item) => (
+                <li key={item.href}>
+                  {isCollapsed ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary md:h-8 md:w-8",
+                            pathname.startsWith(item.href) && "bg-muted text-primary"
+                          )}
+                        >
+                          <item.icon className="h-5 w-5" />
+                          <span className="sr-only">{item.label}</span>
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">{item.label}</TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                        pathname.startsWith(item.href) && "bg-muted text-primary"
+                      )}
+                    >
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+             <ul className="grid items-start px-2 text-sm font-medium lg:px-4 gap-1 py-4 mt-auto border-t">
+              {secondaryNavItems(t).map((item) => (
+                <li key={item.href}>
+                  {isCollapsed ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary md:h-8 md:w-8",
+                            pathname.startsWith(item.href) && "bg-muted text-primary"
+                          )}
+                        >
+                          <item.icon className="h-5 w-5" />
+                          <span className="sr-only">{item.label}</span>
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">{item.label}</TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                        pathname.startsWith(item.href) && "bg-muted text-primary"
+                      )}
+                    >
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </TooltipProvider>
+        </div>
+        <div className="mt-auto p-4 space-y-2 border-t">
+           {appVersion && (
+            <div className={cn("text-center text-xs text-muted-foreground font-mono", isCollapsed && "hidden")}>
+                {t('version_label')}: {appVersion}
+            </div>
+           )}
+           <Button variant="outline" size="icon" className="w-full h-9" onClick={onToggle} aria-label={isCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}>
+            {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </Button>
+        </div>
+      </div>
+    </nav>
+  );
+}
